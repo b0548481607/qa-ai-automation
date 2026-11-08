@@ -103,7 +103,22 @@ function cleanProject(b) {
   });
   if (!pages.length) pages.push({ id: c.id(), name: 'Home', path: '/', expectText: [], absentText: [] });
   const o = b.options || {};
+  // Run UI settings of the project (kept as they are when a save does not send them).
+  const extra = {};
+  if (b.dashboard !== undefined) extra.dashboard = { dev: b.dashboard?.dev ? cleanUrl(b.dashboard.dev) : '', prod: b.dashboard?.prod ? cleanUrl(b.dashboard.prod) : '' };
+  if (b.api !== undefined) extra.api = { dev: b.api?.dev ? cleanUrl(b.api.dev) : '', prod: b.api?.prod ? cleanUrl(b.api.prod) : '' };
+  // The site needs no saved sign-in (its tests sign in by themselves, or it has no sign-in).
+  // The languages the site has (language codes), for runs per language.
+  if (b.langs !== undefined) extra.langs = (Array.isArray(b.langs) ? b.langs : []).map((l) => str(l, 5).toLowerCase()).filter((l) => /^[a-z]{2}$/.test(l)).slice(0, 20);
+  if (b.noLogin !== undefined) extra.noLogin = !!b.noLogin;
+  if (b.testsDir !== undefined) {
+    const d = str(b.testsDir, 120).replace(/\\/g, '/').replace(/^\.?\/+|\/+$/g, '');
+    if (d && !/^tests(\/[\w-]+)+$/.test(d)) throw new AuthError('TESTS_DIR_INVALID');
+    extra.testsDir = d;
+  }
+  if (b.azure !== undefined) extra.azure = b.azure?.org && b.azure?.project ? { org: str(b.azure.org, 100), project: str(b.azure.project, 100) } : null;
   return {
+    ...extra,
     name,
     description: str(b.description, 500),
     envs,

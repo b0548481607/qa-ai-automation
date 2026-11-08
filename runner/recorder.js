@@ -40,14 +40,16 @@ function view(m) {
   return m && { ...m, code: code(m.id), recording: current?.id === m.id };
 }
 
-async function start({ env = 'dev', url, notes = '' }, onChange = () => {}) {
+async function start({ env = 'dev', url, notes = '', project = null, storage = null }, onChange = () => {}) {
   if (current) throw new Error('כבר יש הקלטה פתוחה. מסיימים אותה קודם (סוגרים את חלון הדפדפן או לוחצים "סיום הקלטה").');
-  const state = path.join(ROOT, '.auth', `${env}.json`);
-  if (!fs.existsSync(state)) throw new Error(`לא מחוברת ל-${env === 'prod' ? 'ייצור' : 'DEV'}. קודם "התחברות לסביבה" בלשונית בדיקות אוטומטיות.`);
+  // The saved site login of the project (when there is one); a site without login is recorded as it is.
+  const saved = path.join(ROOT, storage || path.join('.auth', `${env}.json`));
+  const state = fs.existsSync(saved) ? saved : undefined;
+  if (!url) throw new Error('לא הוגדרה כתובת לאתר בסביבה הזו. מגדירים אותה בהגדרות הפרויקט.');
   const id = `${Date.now()}-${env}`;
   const dir = path.join(DIR, id);
   fs.mkdirSync(dir, { recursive: true });
-  const meta = { id, env, url, notes, startedAt: new Date().toISOString(), endedAt: null, lastUrl: url, shots: [], failed: [], consoleErrors: [] };
+  const meta = { id, project, env, url, notes, startedAt: new Date().toISOString(), endedAt: null, lastUrl: url, shots: [], failed: [], consoleErrors: [] };
   writeMeta(meta);
 
   const browser = await chromium.launch({ channel: CHANNEL, headless: false });
@@ -135,7 +137,7 @@ function list() {
     .reverse()
     .map(readMeta)
     .filter(Boolean)
-    .map((m) => ({ id: m.id, env: m.env, url: m.url, notes: m.notes, startedAt: m.startedAt, endedAt: m.endedAt, shots: m.shots.length, test: m.test || null, bug: m.bug || null }));
+    .map((m) => ({ id: m.id, project: m.project || null, env: m.env, url: m.url, notes: m.notes, startedAt: m.startedAt, endedAt: m.endedAt, shots: m.shots.length, test: m.test || null, bug: m.bug || null }));
 }
 
 const get = (id) => (/^[\w-]+$/.test(String(id)) ? view(readMeta(id)) : null);

@@ -46,6 +46,14 @@ function setWorkspace(key) {
   Object.assign(cache, { me: null, team: null, sprint: null });
   return workspaces();
 }
+/** Adds an Azure place (a project's own organization + project); a saved choice of it is used again. */
+function addWorkspace(w) {
+  CFG.workspaces = [...(CFG.workspaces || []).filter((x) => x.key !== w.key), w];
+  try {
+    const saved = JSON.parse(fs.readFileSync(WS_FILE, 'utf-8')).key;
+    if (saved === w.key && workspace.key !== w.key) workspace = useWorkspace(w.key);
+  } catch {}
+}
 const workspaces = () => ({ active: workspace.key, url: PROJ, list: (CFG.workspaces || []).map(({ key, label, org, project }) => ({ key, label, url: `https://dev.azure.com/${org}/${encodeURIComponent(project)}` })) });
 const DONE_STATES = ['Closed', 'Done'];
 const NOT_STARTED = ['New', 'To Do', 'Proposed'];
@@ -871,7 +879,7 @@ async function monthly(month) {
 }
 
 module.exports = {
-  CFG, AzureError, ilDate, workspaces, setWorkspace,
+  CFG, AzureError, ilDate, workspaces, setWorkspace, addWorkspace,
   saveToken, dropToken, clearToken, login, closeWorker, me, sprint, team, file,
   createBug, createTask, getItem, findSimilar, tagged, allTags, mineOpen, looksDevOk, waitingOnOthers, verify, editMeta, editItem, myTasks, teamStatus, daily, monthly,
 };

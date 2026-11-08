@@ -8,11 +8,12 @@ const storageState = fs.existsSync(env.storageState) ? env.storageState : undefi
 export default defineConfig({
   testDir: './tests',
   // Long, for slow DEV environments.
-  timeout: 300_000,
+  timeout: process.env.QA_TESTS_DIR ? 120_000 : 300_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: process.env.CI ? 2 : 3,
-  retries: process.env.CI ? 1 : 0,
+  // A project's suite runs against a site over the internet: one retry for a dropped connection.
+  retries: process.env.CI || process.env.QA_TESTS_DIR ? 1 : 0,
   // Listing the tests (--list) only prints them: it must not overwrite the results of the last run.
   reporter: process.argv.includes('--list')
     ? [['list']]
@@ -37,7 +38,8 @@ export default defineConfig({
     actionTimeout: 20_000,
     navigationTimeout: 60_000,
   },
-  projects: [
+  // A project of the run UI runs the tests of its own folder (QA_TESTS_DIR, e.g. tests/my-site).
+  projects: process.env.QA_TESTS_DIR ? [{ name: process.env.QA_TESTS_DIR.split('/').pop() || 'tests', testDir: './' + process.env.QA_TESTS_DIR }] : [
     { name: 'site', testDir: './tests/site' },
     { name: 'dashboard', testDir: './tests/dashboard' },
     // Runs out of the box against a public practice site (no login, no settings).

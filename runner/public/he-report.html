@@ -65,7 +65,7 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (ms) => { const s = Math.round((ms || 0) / 1000); return s < 60 ? s + ' שניות' : Math.floor(s / 60) + ' דק׳ ' + (s % 60) + ' שנ׳'; };
-const LANG_HE = { it: 'איטלקית', en: 'אנגלית', es: 'ספרדית', fr: 'צרפתית', ru: 'רוסית', ar: 'ערבית', he: 'עברית' };
+const LANG_HE = { it: 'איטלקית', en: 'אנגלית', es: 'ספרדית', fr: 'צרפתית', ru: 'רוסית', ar: 'ערבית', he: 'עברית', de: 'גרמנית', nl: 'הולנדית', tr: 'טורקית', el: 'יוונית', pt: 'פורטוגזית', pl: 'פולנית' };
 const LABEL = { passed: '✅ עבר', failed: '❌ נכשל', skipped: '⏭ דולג', flaky: '⚠️ לא יציב' };
 const ORDER = { failed: 0, flaky: 1, passed: 2, skipped: 3 };
 let tests = [], filter = '';

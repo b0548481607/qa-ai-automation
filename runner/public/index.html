@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QA AI Platform</title>
+<script src="/i18n.js"></script>
 <style>
   :root {
     --bg: #f5f6fa; --card: #ffffff; --ink: #1b1f2a; --muted: #6b7280; --line: #e5e7eb;
@@ -13,6 +14,22 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  /* English (left to right): the same layout, mirrored. */
+  [dir=ltr] th, [dir=ltr] td, [dir=ltr] .ttab, [dir=ltr] .area, [dir=ltr] .pcard .u { text-align: left; }
+  [dir=ltr] ol.how, [dir=ltr] .runsum ul, [dir=ltr] ul.acts { padding-right: 0; padding-left: 20px; }
+  [dir=ltr] .comment { border-right: 0; border-left: 3px solid var(--line); }
+  [dir=ltr] .toast { left: auto; right: 24px; }
+  .pbar { background: var(--brand-2); border-bottom: 1px solid var(--line); padding: 8px 28px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; top: 0; z-index: 4; }
+  .pbar .pname { font-size: 16px; }
+  .pbar .pback { color: var(--brand); text-decoration: none; font-size: 13.5px; }
+  .pbar nav.tabs button.on { background: var(--card); }
+  .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .pcard { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--card); display: grid; gap: 8px; align-content: start; }
+  .pcard h3 { margin: 0; font-size: 17px; }
+  .pcard .u { direction: ltr; text-align: right; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pform { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 16px; }
+  .pform label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+  .pform .full { grid-column: 1 / -1; }
   body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }
   a { color: var(--brand); }
   header { background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 28px; display: flex; align-items: center; gap: 18px; position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
@@ -272,24 +289,39 @@
 <body>
 <header>
   <div class="logo"><span>QA</span> AI Platform</div>
-  <nav class="tabs">
+  <nav class="tabs" id="gTabs">
+    <button data-g="projects">📁 פרויקטים</button>
+    <button data-g="tasks">📋 משימות</button>
+    <button data-g="users" id="usersTab" hidden>👥 משתמשים</button>
+    <button data-g="settings">⚙️ הגדרות</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="seg" id="env" title="סביבת ברירת מחדל" hidden>
+    <button data-env="dev" class="on">DEV</button>
+    <button data-env="prod">ייצור</button>
+  </div>
+  <select id="azWs" title="מאיזה אזור באז'ור המשימות והבאגים" style="max-width:180px;width:auto"></select>
+  <a class="chip link" id="azChip" href="#" onclick="show('settings'); return false">Azure…</a>
+  <div class="seg" id="uiLang" title="שפת המערכת"><button type="button" data-l="he">עב</button><button type="button" data-l="en">EN</button></div>
+  <span class="chip" id="meChip" title="המשתמש שנכנס">👤 …</span>
+  <button class="btn mini ghost" id="logoutBtn" type="button">יציאה</button>
+</header>
+<!-- Inside a project: its name and its own tabs. -->
+<div class="pbar" id="pBar" hidden>
+  <a href="/#projects" class="pback" title="חזרה לכל הפרויקטים">→ כל הפרויקטים</a>
+  <b class="pname" id="pName">📁 …</b>
+  <nav class="tabs" id="pTabs">
     <button data-v="runs">🧪 בדיקות אוטומטיות</button>
-    <button data-v="tasks">📋 המשימות שלי</button>
+    <button data-v="pages">🌐 בדיקת דפים</button>
+    <button data-v="tasks">📋 משימות</button>
     <button data-v="bug">🐞 פתיחת באג</button>
     <button data-v="verify">🔍 בדיקת באג</button>
     <button data-v="record">🎬 הקלטת בדיקה</button>
     <button data-v="agents">🤖 סוכנים</button>
     <button data-v="reports">📊 דוחות</button>
-    <button data-v="settings">⚙️ הגדרות</button>
+    <button data-v="psettings">⚙️ הגדרות הפרויקט</button>
   </nav>
-  <div class="spacer"></div>
-  <div class="seg" id="env" title="סביבת ברירת מחדל">
-    <button data-env="dev" class="on">DEV</button>
-    <button data-env="prod">ייצור</button>
-  </div>
-  <select id="azWs" title="מאיזה אזור באז'ור המשימות והבאגים" style="max-width:180px;width:auto"></select>
-  <a class="chip link" id="azChip" href="#settings">Azure…</a>
-</header>
+</div>
 
 <main>
   <!-- ================= runs ================= -->
@@ -599,7 +631,23 @@
   </div>
 
   <!-- ================= settings ================= -->
-  <div class="view" id="v-settings">
+  <!-- ================= projects ================= -->
+  <div class="view" id="v-projects">
+    <section class="card">
+      <div class="row"><h2 style="margin:0">📁 פרויקטים</h2><div class="spacer"></div><button class="btn" id="pNewBtn" type="button">➕ פרויקט חדש</button></div>
+      <p class="sub">כל אתר שבודקים הוא פרויקט: כתובות, התחברויות, בדיקות, משימות, סוכנים ודוחות משלו. נכנסים לפרויקט כדי לעבוד בו.</p>
+      <div id="pNewBox" hidden style="margin-bottom:16px"></div>
+      <div id="pList" class="pgrid"></div>
+    </section>
+  </div>
+
+  <!-- ================= project settings ================= -->
+  <div class="view" id="v-psettings">
+    <section class="card">
+      <h2>⚙️ הגדרות הפרויקט</h2>
+      <p class="sub">כתובות האתר, תיקיית הבדיקות והחיבור לאז׳ור של הפרויקט הזה.</p>
+      <div id="pEditBox"></div>
+    </section>
     <section class="card">
       <h2>התחברות לאתר ולדשבורד</h2>
       <p class="sub">כדי לא להתחבר כל פעם מחדש. ההתחברויות נשמרות רק במחשב שלך (בתיקייה ‎.auth) ולא עולות לגיט.</p>
@@ -621,6 +669,44 @@
         <input id="credUser" type="email" dir="ltr" placeholder="מייל" autocomplete="off" style="max-width:240px">
         <input id="credPass" type="password" dir="ltr" placeholder="סיסמה" autocomplete="new-password" style="max-width:200px">
         <button class="btn" type="button" id="credSave">שמירה מוצפנת</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= page checks (AutoQA, this project) ================= -->
+  <div class="view" id="v-pages">
+    <iframe id="aqFrame" title="בדיקת דפים" style="width:100%;height:calc(100vh - 150px);min-height:600px;border:1px solid var(--line);border-radius:14px;background:var(--card)"></iframe>
+  </div>
+
+  <!-- ================= users (admin) ================= -->
+  <div class="view" id="v-users">
+    <section class="card">
+      <h2>👥 ניהול משתמשים</h2>
+      <p class="sub">מי יכול להיכנס למערכת. <b>מנהל</b> יכול לנהל משתמשים, <b>משתמש</b> יכול לעבוד בכל השאר. לכל משתמש יש כספת סיסמאות משלו, מוצפנת בסיסמה שלו.</p>
+      <table>
+        <thead><tr><th>שם משתמש</th><th>הרשאה</th><th>נוצר</th><th></th></tr></thead>
+        <tbody id="usersRows"></tbody>
+      </table>
+    </section>
+    <section class="card">
+      <h2>➕ משתמש חדש</h2>
+      <div class="row">
+        <input id="nuName" placeholder="שם משתמש (באנגלית)" autocomplete="off" style="max-width:220px" dir="ltr">
+        <input type="password" id="nuPass" placeholder="סיסמה ראשונית (8 תווים לפחות)" autocomplete="new-password" style="max-width:260px" dir="ltr">
+        <select id="nuRole" style="width:auto"><option value="user">משתמש</option><option value="admin">מנהל</option></select>
+        <button class="btn" id="nuAdd" type="button">הוספה</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="view" id="v-settings">
+    <section class="card">
+      <h2>👤 המשתמש שלי</h2>
+      <p class="sub">הכניסה למערכת. הסיסמאות נשמרות רק מוצפנות (scrypt), במחשב הזה בלבד.</p>
+      <div class="row">
+        <input type="password" id="mePwCur" placeholder="הסיסמה הנוכחית" autocomplete="current-password" style="max-width:220px">
+        <input type="password" id="mePwNew" placeholder="סיסמה חדשה (8 תווים לפחות)" autocomplete="new-password" style="max-width:240px">
+        <button class="btn" id="mePwSave" type="button">החלפת סיסמה</button>
       </div>
     </section>
     <section class="card">
@@ -707,8 +793,12 @@ const SCOPE_LABEL = { all: 'הכל' };
 const suiteLabel = (s) => String(s || 'all').split(',').map(k => SCOPE_LABEL[k] || k).join(', ');
 const ENV_LABEL = { dev: 'DEV', prod: 'ייצור' };
 // Languages the site can be checked in. Every chosen language is a separate run with its own report.
-const LANGS = [['it', 'איטלקית'], ['en', 'אנגלית'], ['es', 'ספרדית'], ['fr', 'צרפתית'], ['ru', 'רוסית'], ['ar', 'ערבית'], ['he', 'עברית']];
-const LANG_HE = Object.fromEntries(LANGS);
+// Every language's Hebrew name; a project chooses which of them its site has (its "langs"), otherwise the default list.
+const LANG_HE = { en: 'אנגלית', he: 'עברית', ar: 'ערבית', ru: 'רוסית', it: 'איטלקית', es: 'ספרדית', fr: 'צרפתית', de: 'גרמנית', nl: 'הולנדית', tr: 'טורקית', el: 'יוונית',
+  pt: 'פורטוגזית', pl: 'פולנית', uk: 'אוקראינית', ro: 'רומנית', hu: 'הונגרית', cs: 'צ׳כית', sv: 'שוודית', da: 'דנית', no: 'נורווגית', fi: 'פינית', ja: 'יפנית', zh: 'סינית', ko: 'קוריאנית', hi: 'הינדית' };
+const DEFAULT_LANGS = ['it', 'en', 'es', 'fr', 'ru', 'ar', 'he'];
+let LANGS = DEFAULT_LANGS.map(l => [l, LANG_HE[l]]);
+const useProjectLangs = (list) => { if (list?.length) LANGS = list.map(l => [l, LANG_HE[l] || l]); };
 let runLangs = [];
 try { runLangs = JSON.parse(localStorage.getItem('qa-run-langs') || '[]').filter(l => LANG_HE[l]); } catch { runLangs = []; }
 const saveLangs = () => { try { localStorage.setItem('qa-run-langs', JSON.stringify(runLangs)); } catch { /* private window */ } };
@@ -721,11 +811,26 @@ let env = localStorage.getItem('qa-env') || 'dev';
 let data = null, timerId = null, cfg = null, lastSummary = null;
 
 function toast(t, ms = 2600) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); }
+/* ---------- the open project ---------- */
+function hashProject() { return (location.hash.match(/^#p=([\w-]+)/) || [])[1]; }
+function hashView() { const m = location.hash.match(/^#p=[\w-]+\/?(\w*)/); return m ? m[1] : location.hash.slice(1); }
+// Fixed for the life of the page: opening another project loads the page again, so nothing is left from the last one.
+const PROJECT_ID = hashProject() || null;
+let curProject = null; // the open project (its settings), loaded at start
+if (PROJECT_ID) {
+  // Every call to this server says which project it is for.
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = (url, opts = {}) => {
+    if (typeof url === 'string' && url.startsWith('/api/')) opts = { ...opts, headers: { ...(opts.headers || {}), 'X-Project': PROJECT_ID } };
+    return nativeFetch(url, opts);
+  };
+}
 async function api(url, body) {
   let r;
   try { r = await fetch(url, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
   catch { throw new Error('הממשק לא זמין כרגע. אם הטרמינל של npm run ui נסגר, צריך להפעיל אותו שוב. אחרת מחכים כמה שניות ומנסים שוב.'); }
   const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.login) { location.href = '/login.html'; throw new Error(j.error); }
   if (!r.ok) { const e = new Error(j.error || 'משהו השתבש'); e.code = j.code; throw e; }
   return j;
 }
@@ -756,8 +861,11 @@ const todayYmd = () => new Date().toLocaleDateString('en-CA');
 function segSet(sel, attr, val) { $$(sel + ' button').forEach(b => b.classList.toggle('on', b.dataset[attr] === val)); }
 
 /* ---------- tabs ---------- */
-const VIEWS = ['runs', 'tasks', 'bug', 'verify', 'record', 'agents', 'reports', 'settings'];
-const onShow = { agents: () => loadAgents(), record: () => { setRecEnv(recEnv); loadRecordings(); }, tasks: () => !tasksLoaded && loadTasks(), bug: () => { fillTeam($('#bAssignee'), $('#bAssignee').value); fillSprints(); }, settings: () => { loadAzure(); loadLoginState(); } };
+// Outside a project: the projects, all my tasks, users and settings. Inside one: its own screens.
+const GLOBAL_VIEWS = ['projects', 'tasks', 'users', 'settings', 'bug', 'verify']; // bug / verify: opened from a task
+const PROJECT_VIEWS = ['runs', 'pages', 'tasks', 'bug', 'verify', 'record', 'agents', 'reports', 'psettings', 'settings'];
+const VIEWS = PROJECT_ID ? PROJECT_VIEWS : GLOBAL_VIEWS;
+const onShow = { projects: () => loadProjects(), psettings: () => { renderProjectEdit(); loadLoginState(); }, pages: () => { const f = $('#aqFrame'); if (!f.src) f.src = '/aq/?project=' + encodeURIComponent(PROJECT_ID); }, users: () => loadUsers(), agents: () => loadAgents(), record: () => { setRecEnv(recEnv); loadRecordings(); }, tasks: () => !tasksLoaded && loadTasks(), bug: () => { fillTeam($('#bAssignee'), $('#bAssignee').value); fillSprints(); }, settings: () => { loadAzure(); loadLoginState(); } };
 async function loadLoginState() {
   const a = await api('/api/auth').catch(() => ({}));
   const line = (e) => {
@@ -780,17 +888,24 @@ $('#vcSave').onclick = async () => {
 $('#vcClear').onclick = async () => { await api('/api/vercel', { secret: '' }); toast('המפתח נמחק'); loadLoginState(); };
 let curView = null, backView = null;
 function show(v) {
-  if (!VIEWS.includes(v)) v = 'runs';
+  if (!VIEWS.includes(v)) v = VIEWS[0];
   // Going to the settings from another screen: remember it, to come back after logging in.
   if (v === 'settings' && curView && curView !== 'settings') backView = curView;
   curView = v;
   $$('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
-  $$('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+  $$('#pTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $$('#gTabs button').forEach(b => b.classList.toggle('on', !PROJECT_ID && b.dataset.g === v));
+  const h = PROJECT_ID ? `#p=${PROJECT_ID}/${v}` : '#' + v;
+  if (location.hash !== h) history.replaceState(null, '', h);
   onShow[v]?.();
 }
-$$('nav.tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
-window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+$$('#pTabs button').forEach(b => b.onclick = () => show(b.dataset.v));
+// A main tab inside a project leaves the project (the page opens again without it).
+$$('#gTabs button').forEach(b => b.onclick = () => { if (PROJECT_ID) goFresh('#' + b.dataset.g); else show(b.dataset.g); });
+window.addEventListener('hashchange', () => {
+  if ((hashProject() || null) !== PROJECT_ID) return location.reload();
+  show(hashView());
+});
 
 function setEnv(e) { env = e; localStorage.setItem('qa-env', e); segSet('#env', 'env', e); segSet('#runEnv', 'env', e); loadAuth(); }
 $$('#env button').forEach(b => b.onclick = () => setEnv(b.dataset.env));
@@ -869,6 +984,10 @@ function fillSprints() {
 
 /* ---------- runs ---------- */
 async function loadAuth() {
+  // A project whose site needs no saved sign-in: no sign-in status or button.
+  const noLogin = !!curProject?.noLogin;
+  $('#auth').hidden = noLogin; $('#loginBtn').hidden = noLogin;
+  if (noLogin) return { dev: { ok: true }, prod: { ok: true } };
   const a = await api('/api/auth').catch(() => ({}));
   const s = a[env], el = $('#auth');
   const until = s?.until ? ' · עד ' + new Date(s.until).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '';
@@ -2756,6 +2875,17 @@ $('#repPrint').onclick = () => window.print();
 
 /* ---------- boot ---------- */
 (async () => {
+  document.body.classList.toggle('in-project', !!PROJECT_ID);
+  $('#pBar').hidden = !PROJECT_ID; $('#env').hidden = !PROJECT_ID; $('#azWs').hidden = !!PROJECT_ID;
+  if (PROJECT_ID) {
+    const opened = await api('/api/project/open', {}).catch(() => null);
+    if (!opened) return goFresh('#projects');
+    curProject = (await api('/api/projects')).find(p => p.id === PROJECT_ID) || null;
+    $('#pName').textContent = '📁 ' + (curProject?.name || '');
+    useProjectLangs(curProject?.langs);
+    runLangs = runLangs.filter(l => LANGS.some(([k]) => k === l));
+    document.title = (curProject?.name || 'פרויקט') + ' · QA AI Platform';
+  }
   cfg = await api('/api/config');
   renderAzWs();
   loadAiMode(); loadPlans(); loadCreds();
@@ -2768,8 +2898,166 @@ $('#repPrint').onclick = () => window.print();
   loadData().then(() => { draft = JSON.parse(JSON.stringify(data)); renderRunSetup(); });
   api('/api/tests').then(index => { runCtx.index = index; }).catch(() => {});
   loadHistory(); loadAzure();
-  show(location.hash.slice(1));
+  show(hashView());
 })();
+
+/* ================= projects ================= */
+let projectList = [];
+const PROJECT_ERRORS = {
+  NAME_REQUIRED: 'חסר שם לפרויקט', ENV_URL_REQUIRED: 'חסרה כתובת של האתר ב-DEV', URL_INVALID: 'אחת הכתובות לא תקינה (צריכה להתחיל ב-https://)',
+  TESTS_DIR_INVALID: 'תיקיית הבדיקות צריכה להיות בתוך tests, למשל tests/my-site', CREDENTIAL_REQUIRED: 'לסביבה עם התחברות צריך לבחור פרטי התחברות בכספת',
+};
+// AutoQA keeps the projects: its API, with its own header for changes.
+async function aqPost(url, body) {
+  const r = await fetch('/aq/api/' + url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-AutoQA': '1' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(PROJECT_ERRORS[j.error] || j.error || 'משהו השתבש');
+  return j;
+}
+const isProdEnv = (e) => /prod|ייצור|production|live/i.test(e.name || '');
+const envUrl = (p, kind) => { const envs = p?.envs || []; const e = kind === 'prod' ? envs.find(isProdEnv) || envs[1] : envs.find(x => !isProdEnv(x)) || envs[0]; return e?.baseUrl || ''; };
+const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+// Opens a page of the app from scratch (a project, or back to the main screens): a hash change alone does not load it.
+const goFresh = (hash) => { if (location.pathname === '/' && !location.search) { location.hash = hash; location.reload(); } else location.href = '/' + hash; };
+const openProject = (id, view = 'runs') => goFresh(`#p=${id}/${view}`);
+
+async function loadProjects() {
+  projectList = await api('/api/projects').catch(e => (toast('⚠️ ' + e.message, 4000), []));
+  $('#pList').innerHTML = projectList.length ? projectList.map(p => {
+    const last = p.runs ? `🕘 ריצה אחרונה: ${new Date(p.runs.at).toLocaleDateString('he-IL')} · ✅ ${p.runs.passed} ❌ ${p.runs.failed}` : 'עוד לא הורצו בדיקות';
+    return `<div class="pcard">
+      <h3>📁 ${esc(p.name)}</h3>
+      ${p.description ? `<div class="notes">${esc(p.description)}</div>` : ''}
+      <div class="u" title="${esc(envUrl(p, 'dev'))}"><span class="pill passed">DEV</span> ${esc(envUrl(p, 'dev')) || '—'}</div>
+      <div class="u" title="${esc(envUrl(p, 'prod'))}"><span class="pill" style="background:#fff0e6;color:#d9480f">ייצור</span> ${esc(envUrl(p, 'prod')) || '—'}</div>
+      <div class="notes">${p.azure ? `🔷 אז׳ור: ${esc(p.azure.project)}` : '🔷 בלי אז׳ור'} · 🧪 ${esc(p.testsDir || 'הבדיקות הכלליות')}</div>
+      <div class="notes">${last}</div>
+      <div class="row" style="margin-top:4px"><button class="btn" type="button" data-open="${esc(p.id)}">כניסה לפרויקט ←</button>
+        <button class="btn ghost mini" type="button" data-open="${esc(p.id)}" data-view="psettings">⚙️ הגדרות</button></div>
+    </div>`;
+  }).join('') : '<p class="notes">עדיין אין פרויקטים. לוחצים "➕ פרויקט חדש" ומגדירים את האתר הראשון.</p>';
+}
+$('#pList').onclick = (e) => { const b = e.target.closest('[data-open]'); if (b) openProject(b.dataset.open, b.dataset.view); };
+
+// The project form (new project / project settings).
+function projectForm(p = {}) {
+  const v = (x) => esc(x || '');
+  return `<div class="pform">
+    <div><label>שם הפרויקט *</label><input data-pf="name" value="${v(p.name)}" placeholder="למשל: האתר שלנו"></div>
+    <div><label>תיאור</label><input data-pf="description" value="${v(p.description)}" placeholder="מה בודקים כאן"></div>
+    <div><label>כתובת האתר ב-DEV *</label><input data-pf="dev" dir="ltr" value="${v(envUrl(p, 'dev'))}" placeholder="https://dev.my-site.com"></div>
+    <div><label>כתובת האתר בייצור</label><input data-pf="prod" dir="ltr" value="${v(envUrl(p, 'prod'))}" placeholder="https://www.my-site.com"></div>
+    <div><label>דשבורד / ניהול ב-DEV</label><input data-pf="dashDev" dir="ltr" value="${v(p.dashboard?.dev)}" placeholder="לא חובה"></div>
+    <div><label>דשבורד / ניהול בייצור</label><input data-pf="dashProd" dir="ltr" value="${v(p.dashboard?.prod)}" placeholder="לא חובה"></div>
+    <div><label>API ב-DEV</label><input data-pf="apiDev" dir="ltr" value="${v(p.api?.dev)}" placeholder="https://api-dev.my-site.com (לבדיקות API)"></div>
+    <div><label>API בייצור</label><input data-pf="apiProd" dir="ltr" value="${v(p.api?.prod)}" placeholder="https://api.my-site.com"></div>
+    <div><label>תיקיית הבדיקות האוטומטיות</label><input data-pf="testsDir" dir="ltr" value="${v(p.testsDir)}" placeholder="tests/my-site"><div class="notes">בפרויקט חדש נוצרת בה בדיקת עשן ראשונה.</div></div>
+    <div></div>
+    <div><label>🔷 אז׳ור: ארגון</label><input data-pf="azOrg" dir="ltr" value="${v(p.azure?.org)}" placeholder="my-org (מתוך dev.azure.com/my-org)"></div>
+    <div><label>🔷 אז׳ור: פרויקט</label><input data-pf="azProject" dir="ltr" value="${v(p.azure?.project)}" placeholder="My Project"></div>
+    <div class="full"><label>שפות האתר (קודים מופרדים בפסיק)</label><input data-pf="langs" dir="ltr" value="${v((p.langs || []).join(', '))}" placeholder="en, de, es, fr (ריק = אנגלית, איטלקית, ספרדית, צרפתית, רוסית, ערבית, עברית)"><div class="notes">בבדיקות אוטומטיות אפשר להריץ בכל אחת מהשפות, וכל שפה מקבלת דוח משלה.</div></div>
+    <label class="full" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" data-pf="noLogin" style="width:auto" ${p.noLogin ? 'checked' : ''}> האתר לא צריך התחברות שמורה (הבדיקות מתחברות לבד, או שאין באתר התחברות)</label>
+    <div class="full row"><button class="btn" type="button" data-pf-save>${p.id ? 'שמירה' : 'יצירת הפרויקט'}</button>
+      ${p.id ? '<button class="btn danger" type="button" data-pf-del>🗑️ מחיקת הפרויקט</button>' : '<button class="btn ghost" type="button" data-pf-cancel>ביטול</button>'}
+      <span class="notes" data-pf-msg></span></div>
+  </div>`;
+}
+function readProjectForm(box, p = {}) {
+  const f = (k) => box.querySelector(`[data-pf="${k}"]`).value.trim();
+  // The DEV / production environments of AutoQA; their sign-in settings are kept.
+  const envs = (p.envs || []).map(e => ({ ...e }));
+  const setEnv = (kind, name, url) => {
+    let e = kind === 'prod' ? envs.find(isProdEnv) || envs[1] : envs.find(x => !isProdEnv(x)) || envs[0];
+    if (!url) { if (e && kind === 'prod') envs.splice(envs.indexOf(e), 1); return; }
+    if (!e) envs.push(e = { name, auth: { mode: 'none' } });
+    e.baseUrl = url;
+  };
+  setEnv('dev', 'DEV', f('dev')); setEnv('prod', 'Production', f('prod'));
+  const testsDir = f('testsDir') || (p.id ? '' : (slug(f('name')) ? `tests/${slug(f('name'))}` : ''));
+  return {
+    ...p, name: f('name'), description: f('description'), envs,
+    noLogin: box.querySelector('[data-pf=noLogin]').checked,
+    langs: f('langs').split(/[\s,]+/).map(x => x.toLowerCase()).filter(x => /^[a-z]{2}$/.test(x)),
+    dashboard: { dev: f('dashDev'), prod: f('dashProd') }, api: { dev: f('apiDev'), prod: f('apiProd') }, testsDir,
+    azure: f('azOrg') && f('azProject') ? { org: f('azOrg').replace(/^https?:\/\/dev\.azure\.com\//, '').replace(/\/.*$/, ''), project: f('azProject') } : null,
+  };
+}
+function bindProjectForm(box, p = {}) {
+  const msg = (t) => box.querySelector('[data-pf-msg]').textContent = t;
+  box.querySelector('[data-pf-save]').onclick = async () => {
+    try {
+      const r = await aqPost('projects', readProjectForm(box, p));
+      if (p.id) { toast('✅ נשמר'); location.reload(); } else openProject(r.id, 'psettings');
+    } catch (e) { msg('⚠️ ' + e.message); }
+  };
+  box.querySelector('[data-pf-cancel]')?.addEventListener('click', () => { box.hidden = true; box.innerHTML = ''; });
+  box.querySelector('[data-pf-del]')?.addEventListener('click', async () => {
+    if (!confirm(`למחוק את הפרויקט "${p.name}"? ההגדרות שלו יימחקו. הבדיקות בתיקייה נשארות.`)) return;
+    try { await aqPost('projects/delete', { id: p.id }); goFresh('#projects'); } catch (e) { msg('⚠️ ' + e.message); }
+  });
+}
+$('#pNewBtn').onclick = () => { const box = $('#pNewBox'); box.hidden = false; box.innerHTML = `<h3 style="margin:0 0 10px">➕ פרויקט חדש</h3>` + projectForm(); bindProjectForm(box); box.querySelector('[data-pf=name]').focus(); };
+function renderProjectEdit() {
+  if (!curProject) return;
+  const box = $('#pEditBox'); box.innerHTML = projectForm(curProject); bindProjectForm(box, curProject);
+  // The saved sign-in card is not needed for a site without saved sign-in.
+  $('#loginState').closest('section').hidden = !!curProject.noLogin;
+}
+
+/* ================= signed-in user ================= */
+let meUser = null;
+async function loadMe() {
+  const m = await api('/api/me').catch(() => null);
+  if (!m?.user) return (location.href = '/login.html');
+  meUser = m.user;
+  $('#meChip').textContent = `👤 ${m.user.username}${m.user.role === 'admin' ? ' · מנהל' : ''}`;
+  $('#usersTab').hidden = m.user.role !== 'admin';
+  if (curView === "users") loadUsers();
+}
+async function loadUsers() {
+  if (meUser?.role !== 'admin') return;
+  const list = await api('/api/me/users').catch(e => (toast('⚠️ ' + e.message, 4000), []));
+  $('#usersRows').innerHTML = list.map(u => `<tr data-uid="${esc(u.id)}">
+    <td dir="ltr" style="text-align:right"><b>${esc(u.username)}</b>${u.id === meUser.id ? ' <span class="pill gray">המשתמש שלך</span>' : ''}</td>
+    <td><select data-role style="width:auto"><option value="user" ${u.role === 'user' ? 'selected' : ''}>משתמש</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>מנהל</option></select></td>
+    <td class="notes">${u.createdAt ? new Date(u.createdAt).toLocaleDateString('he-IL') : ''}</td>
+    <td style="white-space:nowrap"><button class="btn mini ghost" data-reset type="button">🔑 סיסמה חדשה</button>
+      ${u.id === meUser.id ? '' : '<button class="btn mini danger" data-del type="button">🗑️ מחיקה</button>'}</td></tr>`).join('');
+}
+$('#usersRows').onchange = async (e) => {
+  const sel = e.target.closest('[data-role]'); if (!sel) return;
+  try { await api('/api/me/users/role', { id: sel.closest('tr').dataset.uid, role: sel.value }); toast('✅ ההרשאה עודכנה'); }
+  catch (err) { toast('⚠️ ' + err.message, 4000); }
+  loadUsers(); loadMe();
+};
+$('#usersRows').onclick = async (e) => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  const name = tr.querySelector('b').textContent;
+  try {
+    if (e.target.closest('[data-reset]')) {
+      const pw = prompt(`סיסמה חדשה ל-${name} (8 תווים לפחות).\nשימי לב: הסיסמאות ששמורות בכספת של המשתמש יימחקו, כי הן מוצפנות בסיסמה הקודמת.`);
+      if (!pw) return;
+      await api('/api/me/users/reset', { id: tr.dataset.uid, password: pw });
+      toast('✅ הסיסמה הוחלפה. מסרי אותה למשתמש');
+    } else if (e.target.closest('[data-del]')) {
+      if (!confirm(`למחוק את המשתמש ${name}? גם הכספת שלו תימחק.`)) return;
+      await api('/api/me/users/delete', { id: tr.dataset.uid });
+      toast('🗑️ המשתמש נמחק');
+    } else return;
+  } catch (err) { toast('⚠️ ' + err.message, 4000); }
+  loadUsers();
+};
+$$('#uiLang button').forEach(b => { b.classList.toggle('on', b.dataset.l === (window.QA_LANG || 'he')); b.onclick = () => window.setQaLang(b.dataset.l); });
+$('#logoutBtn').onclick = async () => { await api('/api/me/logout', {}).catch(() => {}); location.href = '/login.html'; };
+$('#mePwSave').onclick = async () => {
+  try { await api('/api/me/password', { current: $('#mePwCur').value, next: $('#mePwNew').value }); $('#mePwCur').value = $('#mePwNew').value = ''; toast('✅ הסיסמה הוחלפה'); }
+  catch (e) { toast('⚠️ ' + e.message, 4000); }
+};
+$('#nuAdd').onclick = async () => {
+  try { await api('/api/me/users', { username: $('#nuName').value, password: $('#nuPass').value, role: $('#nuRole').value }); $('#nuName').value = $('#nuPass').value = ''; toast('✅ המשתמש נוסף'); loadUsers(); }
+  catch (e) { toast('⚠️ ' + e.message, 4000); }
+};
+loadMe();
 </script>
 </body>
 </html>

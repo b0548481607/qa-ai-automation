@@ -105,4 +105,53 @@ function requireAdmin(sess) {
   if (sess.user.role !== 'admin') throw new AuthError('FORBIDDEN', 403);
 }
 
-module.exports = { AuthError, needsSetup, setup, login, logout, session, createUser, changePassword, setLang, requireAdmin, publicUser, users };
+/* ---------- user management (admin) ---------- */
+const findUser = (id) => {
+  const u = users().find((x) => x.id === id);
+  if (!u) throw new AuthError('NOT_FOUND', 404);
+  return u;
+};
+const endSessionsOf = (id) => {
+  for (const [sid, s] of sessions) if (s.userId === id) sessions.delete(sid);
+};
+// There is always at least one admin left.
+const lastAdmin = (u) => u.role === 'admin' && users().filter((x) => x.role === 'admin').length === 1;
+
+function setRole(sess, id, role) {
+  requireAdmin(sess);
+  if (!['admin', 'user'].includes(role)) throw new AuthError('BAD_ROLE');
+  const u = findUser(id);
+  if (role === 'user' && lastAdmin(u)) throw new AuthError('LAST_ADMIN');
+  store.update('users', [], (all) => void (all.find((x) => x.id === id).role = role));
+}
+
+/**
+ * A new password set by the admin (the user forgot theirs). The vault is encrypted with a key that only the old
+ * password opens, so that user's saved site credentials are deleted and they enter them again.
+ */
+async function resetPassword(sess, id, password) {
+  requireAdmin(sess);
+  findUser(id);
+  checkNewPassword(password);
+  const pass = await c.hashPassword(password);
+  const { wrap } = await c.newKeyWrap(password);
+  store.update('users', [], (all) => {
+    const u = all.find((x) => x.id === id);
+    u.pass = pass;
+    u.wrap = wrap;
+  });
+  store.update('vault', [], (all) => all.filter((v) => v.owner !== id));
+  endSessionsOf(id);
+}
+
+function deleteUser(sess, id) {
+  requireAdmin(sess);
+  const u = findUser(id);
+  if (id === sess.user.id) throw new AuthError('CANNOT_DELETE_SELF');
+  if (lastAdmin(u)) throw new AuthError('LAST_ADMIN');
+  store.update('users', [], (all) => all.filter((x) => x.id !== id));
+  store.update('vault', [], (all) => all.filter((v) => v.owner !== id));
+  endSessionsOf(id);
+}
+
+module.exports = { AuthError, needsSetup, setup, login, logout, session, createUser, changePassword, setLang, requireAdmin, publicUser, users, setRole, resetPassword, deleteUser };

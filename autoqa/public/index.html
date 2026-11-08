@@ -85,6 +85,10 @@
   [dir=ltr] .toast { transform: translateX(-50%); }
   .toast.on { opacity: 1; }
   bdi { unicode-bidi: isolate; }
+  /* Inside the run UI: its header has the user, the sign-out and the user settings. */
+  .embedded header { position: static; }
+  .one-project #pNew, .one-project #rProject, .one-project label[for=rProject], .one-project .logo, .one-project #peDelete { display: none !important; }
+  .embedded #logout, .embedded #whoami, .embedded #nav [data-view=settings] { display: none !important; }
   @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } header { padding: 10px 16px; } main { margin-top: 14px; } }
 </style>
 </head>
@@ -387,12 +391,19 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', 
 const fmt = (ms) => { const s = Math.round((ms || 0) / 1000); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`; };
 const fmtDate = (d) => new Date(d).toLocaleString(lang === 'he' ? 'he-IL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
 function toast(msg, ms = 2600) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); }
+// Shown inside the run UI (one sign-in for both).
+const EMBEDDED = window.top !== window;
+// Inside a project of the run UI: only that project (?project=<id>).
+const ONLY_PROJECT = new URLSearchParams(location.search).get('project');
+if (ONLY_PROJECT) document.documentElement.classList.add('one-project');
+const getProjects = async () => { const l = await api('api/projects'); return ONLY_PROJECT ? l.filter(p => p.id === ONLY_PROJECT) : l; };
+if (EMBEDDED) document.documentElement.classList.add('embedded');
 async function api(url, body) {
   let r;
   try { r = await fetch(url, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-AutoQA': '1' }, body: JSON.stringify(body) }); }
   catch { throw new Error(t('e_NETWORK')); }
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && j.error === 'NOT_LOGGED_IN') { showAuth(); }
+  if (r.status === 401 && j.error === 'NOT_LOGGED_IN') { if (EMBEDDED) top.location.href = '/login.html'; else showAuth(); }
   if (!r.ok) throw new Error(t('e_' + (j.error || 'SERVER_ERROR')));
   return j;
 }
@@ -418,7 +429,7 @@ function applyLang() {
 }
 $$('.langseg button').forEach(b => b.onclick = async () => {
   lang = b.dataset.lang; try { localStorage.setItem('aq-lang', lang); } catch {}
-  if (me) api('/api/me/lang', { lang }).catch(() => {});
+  if (me) api('api/me/lang', { lang }).catch(() => {});
   applyLang();
 });
 
@@ -439,17 +450,18 @@ $('#authForm').onsubmit = async (e) => {
   if (setupMode && password !== $('#aPass2').value) { $('#authErr').innerHTML = `<div class="alert bad">${esc(t('e_PASSWORDS_DIFFER'))}</div>`; return; }
   $('#authBtn').disabled = true;
   try {
-    const r = await api(setupMode ? '/api/setup' : '/api/login', { username, password });
+    const r = await api(setupMode ? 'api/setup' : 'api/login', { username, password });
     $('#aPass').value = ''; $('#aPass2').value = '';
     enterApp(r.user);
   } catch (err) { $('#authErr').innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; }
   finally { $('#authBtn').disabled = false; }
 };
-$('#logout').onclick = async () => { await api('/api/logout', {}).catch(() => {}); es?.close(); setupMode = false; showAuth(); };
+$('#logout').onclick = async () => { await api('api/logout', {}).catch(() => {}); es?.close(); setupMode = false; showAuth(); };
 
 function enterApp(user) {
   me = user;
-  if (user.lang && user.lang !== lang) { lang = user.lang; try { localStorage.setItem('aq-lang', lang); } catch {} }
+  if (EMBEDDED) { try { lang = localStorage.getItem('qa-lang') || lang; } catch {} }
+  else if (user.lang && user.lang !== lang) { lang = user.lang; try { localStorage.setItem('aq-lang', lang); } catch {} }
   $('#authView').hidden = true; $('#appView').hidden = false;
   $('#whoami').textContent = user.username;
   $('#usersCard').hidden = user.role !== 'admin';
@@ -473,7 +485,8 @@ document.addEventListener('click', (e) => { const g = e.target.closest('[data-go
 /* ================= data ================= */
 let projects = [], vault = [];
 async function loadAll() {
-  [projects, vault] = await Promise.all([api('/api/projects'), api('/api/vault')]);
+  [projects, vault] = await Promise.all([getProjects(), api('api/vault')]);
+  if (ONLY_PROJECT) sel.project = ONLY_PROJECT;
   renderAll();
 }
 function renderAll() { renderRunSetup(); renderProjects(); renderVault(); if (lastResult) renderResult(); renderLogEmpty(); }
@@ -518,10 +531,10 @@ $('#rGo').onclick = async () => {
   const ok = await confirmBox(t('confirmRun'), `<p style="margin:0">${t('confirmRunBody', { p: esc(p.name), e: esc(e.name), u: `<bdi>${esc(e.baseUrl)}</bdi>`, n: sel.pages.size, login: cred ? t('confirmRunLogin', { c: esc(cred.label) }) : '' })}</p>`, t('runBtn'));
   if (!ok) return;
   $('#flog').innerHTML = '';
-  try { await api('/api/run', { projectId: p.id, envId: e.id, pageIds: [...sel.pages], headed: $('#rHeaded').checked }); }
+  try { await api('api/run', { projectId: p.id, envId: e.id, pageIds: [...sel.pages], headed: $('#rHeaded').checked }); }
   catch (err) { toast(err.message); }
 };
-$('#rStop').onclick = () => api('/api/stop', {}).catch(() => {});
+$('#rStop').onclick = () => api('api/stop', {}).catch(() => {});
 
 function renderNowRun() {
   $('#nowRun').hidden = !running || !runInfo;
@@ -536,7 +549,7 @@ setInterval(() => running && renderNowRun(), 1000);
 let es = null;
 function connectStream() {
   es?.close();
-  es = new EventSource('/api/stream');
+  es = new EventSource('api/stream');
   es.addEventListener('status', (e) => {
     const s = JSON.parse(e.data);
     const was = running; running = s.running; runInfo = s.info || runInfo;
@@ -562,8 +575,8 @@ const openTests = new Set();
 let tSort = { key: '', dir: 1 };
 async function loadResult(id) {
   try {
-    lastResult = await api('/api/run-result?id=' + encodeURIComponent(id));
-    lastRunMeta = (await api('/api/runs')).find(r => r.id === id) || null;
+    lastResult = await api('api/run-result?id=' + encodeURIComponent(id));
+    lastRunMeta = (await api('api/runs')).find(r => r.id === id) || null;
     openTests.clear(); lastResult.tests.forEach(x => x.status === 'failed' && openTests.add(x.key));
     renderResult(); show('run'); $('#resCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) { toast(err.message); }
@@ -590,7 +603,7 @@ function checksTable(x) {
 function details(x) {
   const goal = x.kind === 'login' ? t('goalLogin') : t('goalPage', { n: x.title, p: x.path });
   const why = x.status === 'failed' ? explain(x) : '';
-  const shot = x.shot ? `/api/shot?run=${encodeURIComponent(lastResult.runId)}&f=${encodeURIComponent(x.shot)}` : '';
+  const shot = x.shot ? `api/shot?run=${encodeURIComponent(lastResult.runId)}&f=${encodeURIComponent(x.shot)}` : '';
   return `<p class="goal"><b>${t('goalLabel')}</b> ${esc(goal)}</p>
     ${why ? `<p class="why"><b>${t('whyLabel')}</b> ${esc(why)}</p>` : ''}
     ${checksTable(x)}
@@ -726,14 +739,14 @@ $('#peCancel').onclick = closeEditor;
 $('#peForm').onsubmit = async (e) => {
   e.preventDefault(); readEditor();
   try {
-    const r = await api('/api/projects', editing);
-    projects = await api('/api/projects'); sel.project = r.id;
+    const r = await api('api/projects', editing);
+    projects = await getProjects(); sel.project = r.id;
     closeEditor(); renderAll(); toast(t('saved'));
   } catch (err) { toast(err.message, 4500); }
 };
 $('#peDelete').onclick = async () => {
   if (!(await confirmBox(t('confirmDeleteProject', { n: editing.name }), `<p class="notes" style="margin:0">${t('confirmDeleteBody')}</p>`, t('delete')))) return;
-  await api('/api/projects/delete', { id: editing.id }); projects = await api('/api/projects'); closeEditor(); renderAll(); toast(t('deleted'));
+  await api('api/projects/delete', { id: editing.id }); projects = await getProjects(); closeEditor(); renderAll(); toast(t('deleted'));
 };
 
 /* ================= vault ================= */
@@ -751,7 +764,7 @@ $('#vRows').addEventListener('click', async (e) => {
   if (del) {
     const v = vault.find(x => x.id === del.dataset.vdel);
     if (!(await confirmBox(t('confirmDeleteCred', { n: v.label }), '', t('delete')))) return;
-    try { await api('/api/vault/delete', { id: v.id }); vault = await api('/api/vault'); renderAll(); toast(t('deleted')); } catch (err) { toast(err.message, 4500); }
+    try { await api('api/vault/delete', { id: v.id }); vault = await api('api/vault'); renderAll(); toast(t('deleted')); } catch (err) { toast(err.message, 4500); }
   }
 });
 $('#vShow').onclick = () => { const i = $('#vPass'); i.type = i.type === 'password' ? 'text' : 'password'; };
@@ -759,14 +772,14 @@ $('#vCancel').onclick = () => { vEditing = null; $('#vForm').reset(); renderVaul
 $('#vForm').onsubmit = async (e) => {
   e.preventDefault();
   try {
-    await api('/api/vault', { id: vEditing?.id, label: $('#vLabel').value, username: $('#vUser').value, password: $('#vPass').value });
-    vault = await api('/api/vault'); vEditing = null; $('#vForm').reset(); $('#vPass').type = 'password'; renderAll(); toast(t('saved'));
+    await api('api/vault', { id: vEditing?.id, label: $('#vLabel').value, username: $('#vUser').value, password: $('#vPass').value });
+    vault = await api('api/vault'); vEditing = null; $('#vForm').reset(); $('#vPass').type = 'password'; renderAll(); toast(t('saved'));
   } catch (err) { toast(err.message, 4500); }
 };
 
 /* ================= history ================= */
 async function loadHistory() {
-  const h = await api('/api/runs').catch(() => []);
+  const h = (await api('api/runs').catch(() => [])).filter(r => !ONLY_PROJECT || r.projectId === ONLY_PROJECT);
   $('#hRows').innerHTML = h.length ? h.map(r => {
     const total = r.passed + r.failed, pct = total ? Math.round(r.passed / total * 100) : 0;
     return `<tr class="trow" data-run="${esc(r.id)}"><td>${fmtDate(r.at)}</td><td>${esc(r.projectName)}</td><td><span class="tag">${esc(r.envName)}</span></td>
@@ -779,16 +792,16 @@ $('#hRows').addEventListener('click', (e) => { const tr = e.target.closest('[dat
 /* ================= settings ================= */
 $('#pwForm').onsubmit = async (e) => {
   e.preventDefault();
-  try { await api('/api/me/password', { current: $('#pwCur').value, next: $('#pwNew').value }); $('#pwForm').reset(); toast(t('passwordChanged')); }
+  try { await api('api/me/password', { current: $('#pwCur').value, next: $('#pwNew').value }); $('#pwForm').reset(); toast(t('passwordChanged')); }
   catch (err) { toast(err.message, 4500); }
 };
 async function loadUsers() {
-  const u = await api('/api/users').catch(() => []);
+  const u = await api('api/users').catch(() => []);
   $('#uRows').innerHTML = u.map(x => `<tr><td dir="ltr" style="text-align:start">${esc(x.username)}</td><td>${t(x.role === 'admin' ? 'roleAdmin' : 'roleUser')}</td><td class="notes">${fmtDate(x.createdAt)}</td></tr>`).join('');
 }
 $('#uForm').onsubmit = async (e) => {
   e.preventDefault();
-  try { await api('/api/users', { username: $('#uName').value, password: $('#uPass').value, role: $('#uRole').value }); $('#uForm').reset(); loadUsers(); toast(t('userAdded')); }
+  try { await api('api/users', { username: $('#uName').value, password: $('#uPass').value, role: $('#uRole').value }); $('#uForm').reset(); loadUsers(); toast(t('userAdded')); }
   catch (err) { toast(err.message, 4500); }
 };
 
@@ -796,7 +809,7 @@ $('#uForm').onsubmit = async (e) => {
 (async () => {
   applyLang();
   try {
-    const s = await api('/api/state');
+    const s = await api('api/state');
     if (s.user) return enterApp(s.user);
     setupMode = s.setup; showAuth();
   } catch (err) { setupMode = false; showAuth(); $('#authErr').innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; }

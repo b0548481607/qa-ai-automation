@@ -17,9 +17,10 @@ const COOKIE = 'aq_sid';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'DENY',
+  // Same origin only: the run UI shows AutoQA inside its own page.
+  'X-Frame-Options': 'SAMEORIGIN',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
 };
 
 const clients = new Set(); // { res, userId }
@@ -162,6 +163,20 @@ async function api(req, res, url, sess) {
     }
     return json(200, auth.users().map(auth.publicUser));
   }
+  if (p === '/api/users/role' && post) {
+    const b = await body(req);
+    auth.setRole(sess, b.id, b.role);
+    return json(200, { ok: true });
+  }
+  if (p === '/api/users/reset' && post) {
+    const b = await body(req);
+    await auth.resetPassword(sess, b.id, b.password);
+    return json(200, { ok: true });
+  }
+  if (p === '/api/users/delete' && post) {
+    auth.deleteUser(sess, (await body(req)).id);
+    return json(200, { ok: true });
+  }
   if (p === '/api/vault') return json(200, post ? data.vaultSave(sess, await body(req)) : data.vaultList(sess));
   if (p === '/api/vault/delete' && post) {
     data.vaultDelete(sess, (await body(req)).id);
@@ -193,12 +208,23 @@ async function api(req, res, url, sess) {
   throw new auth.AuthError('NOT_FOUND', 404);
 }
 
-const server = http.createServer(async (req, res) => {
+/**
+ * Handles one request. `base` is where AutoQA is mounted: '' when it runs on its own, '/aq' inside the run UI
+ * (runner/server.js), which shares the same users and sessions.
+ */
+async function handle(req, res, base = '') {
   const url = new URL(req.url, `http://${req.headers.host}`);
   // Only this computer's own addresses (protects against DNS-rebinding pages in the browser).
   if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) {
     res.writeHead(403);
     return res.end('Forbidden');
+  }
+  if (base) {
+    if (url.pathname === base) {
+      res.writeHead(302, { Location: base + '/' });
+      return res.end();
+    }
+    url.pathname = url.pathname.slice(base.length);
   }
   if (url.pathname.startsWith('/api/')) {
     // Every change must come from the AutoQA page itself (a custom header cannot be sent by another site).
@@ -222,6 +248,10 @@ const server = http.createServer(async (req, res) => {
     return res.end('Forbidden');
   }
   serveStatic(res, file);
-});
+}
 
-server.listen(PORT, '127.0.0.1', () => console.log(`\n  AutoQA →  http://localhost:${PORT}\n`));
+module.exports = { handle, COOKIE, cookies };
+
+if (require.main === module) {
+  http.createServer((req, res) => handle(req, res)).listen(PORT, '127.0.0.1', () => console.log(`\n  AutoQA →  http://localhost:${PORT}\n`));
+}

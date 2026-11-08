@@ -13,12 +13,12 @@ const path = require('path');
 const envName = (process.env.TEST_ENV || 'dev').toLowerCase();
 const ENV = {
   // The same addresses as config/environments.ts (SITE_URL_* / DASHBOARD_URL_*).
-  dev: { dashboard: process.env.DASHBOARD_URL_DEV || 'https://dashboard.example.dev', site: process.env.SITE_URL_DEV || 'https://site.example.dev', file: '.auth/dev.json' },
-  prod: { dashboard: process.env.DASHBOARD_URL_PROD || 'https://dashboard.example.com', site: process.env.SITE_URL_PROD || 'https://site.example.com', file: '.auth/prod.json' },
+  dev: { dashboard: process.env.DASHBOARD_URL_DEV || 'https://dashboard.example.dev', site: process.env.SITE_URL_DEV || 'https://site.example.dev', file: process.env.QA_STORAGE_DEV || '.auth/dev.json' },
+  prod: { dashboard: process.env.DASHBOARD_URL_PROD || 'https://dashboard.example.com', site: process.env.SITE_URL_PROD || 'https://site.example.com', file: process.env.QA_STORAGE_PROD || '.auth/prod.json' },
 }[envName];
 const WAIT_MINUTES = 15;
 // The saved email + password of this environment (settings tab), filled in by the window itself.
-const creds = require('../runner/secrets').read(envName);
+const creds = require('../runner/secrets').read(process.env[`QA_CREDS_${envName.toUpperCase()}`] || envName);
 const filled = new WeakSet();
 
 // The site login page: email, password, Remember me, Login. Filled once per page; an email code (if sent) stays for you.

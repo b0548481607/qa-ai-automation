@@ -14,6 +14,44 @@ const ai = require('./ai');
 const recorder = require('./recorder');
 const secrets = require('./secrets');
 const vercel = require('./vercel');
+const users = require('./users');
+const projects = require('./projects');
+const autoqa = require('../autoqa/server/index');
+const autoqaData = require('../autoqa/server/data');
+
+// A new project's tests folder starts with one smoke test, so the project can run right away.
+function starterTests(P) {
+  if (!P.testsDir) return;
+  const dir = path.join(ROOT, P.testsDir);
+  if (fs.existsSync(dir)) return;
+  fs.mkdirSync(dir, { recursive: true });
+  const up = '../'.repeat(P.testsDir.split('/').length);
+  fs.writeFileSync(path.join(dir, 'smoke.spec.ts'), `import { test } from '${up}fixtures/test';
+
+/** A first check of the site: it opens, has a title, and shows no JavaScript errors. Add more tests next to it. */
+test.describe('Smoke @smoke', () => {
+  test('the home page opens without errors', async ({ page, env, goal, check }) => {
+    goal('דף הבית נפתח, יש לו כותרת, ואין בו שגיאות JavaScript');
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const res = await page.goto(env.siteUrl);
+    const status = res?.status() ?? 0;
+    check('הדף נטען', 'סטטוס 200–399', String(status), status > 0 && status < 400, { hard: true });
+    const title = (await page.title()).trim();
+    check('כותרת הדף', 'לא ריקה', title || '(ריקה)', !!title);
+    check('שגיאות JavaScript', 'אין', errors.length ? errors.slice(0, 3).join(' | ') : 'אין', errors.length === 0);
+  });
+});
+`, 'utf-8');
+  testIndexReset();
+}
+
+// A project's own Azure DevOps place (organization + project), added to the places list and chosen.
+function useProjectAzure(P) {
+  if (!P?.azure) return;
+  azure.addWorkspace({ key: `p-${P.id}`, label: P.name, org: P.azure.org, project: P.azure.project });
+  azure.setWorkspace(`p-${P.id}`);
+}
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC = path.join(__dirname, 'public');
@@ -33,7 +71,7 @@ const GROUPS = ['prod', 'dev', 'devOk', 'stale', 'other'];
 const PORT = process.env.PORT || 4000;
 // Run scopes = the @tags found in the test titles (tests/**/*.spec.ts), read again whenever the list is asked for.
 const SCOPES = {};
-function refreshScopes() {
+function refreshScopes(dir = 'tests') {
   const found = new Set();
   const walk = (dir) => {
     for (const e of fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
@@ -42,7 +80,7 @@ function refreshScopes() {
       else if (e.name.endsWith('.spec.ts')) for (const m of fs.readFileSync(f, 'utf-8').matchAll(/@([a-z][\w-]*)/g)) found.add(m[1]);
     }
   };
-  walk(path.join(ROOT, 'tests'));
+  walk(path.join(ROOT, dir || 'tests'));
   for (const k of Object.keys(SCOPES)) if (!found.has(k)) delete SCOPES[k];
   for (const k of found) SCOPES[k] = '@' + k;
   return Object.keys(SCOPES).sort();
@@ -119,12 +157,13 @@ function record(entry) {
 // Optional: a "who am I" API of the site under test, to check that the saved login still works on the server.
 // Set SITE_AUTH_API_DEV / SITE_AUTH_API_PROD (an address that answers 200 when signed in, 401 when not).
 const verified = {};
-async function verifyLogin(e) {
+const authFile = (e, P) => path.join(ROOT, P ? P.storage(e) : path.join('.auth', `${e}.json`));
+async function verifyLogin(e, P) {
   const api = process.env[`SITE_AUTH_API_${e.toUpperCase()}`];
-  const f = path.join(ROOT, '.auth', `${e}.json`);
+  const f = authFile(e, P);
   if (!api || !fs.existsSync(f)) return null;
   const mtime = fs.statSync(f).mtimeMs;
-  const c = verified[e];
+  const c = verified[f];
   if (c && c.mtime === mtime && Date.now() - c.at < 5 * 60_000) return c.ok;
   let ok = null;
   try {
@@ -133,19 +172,19 @@ async function verifyLogin(e) {
     const r = await fetch(api, { headers: { cookie: cookies.map((k) => `${k.name}=${k.value}`).join('; '), accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
     ok = r.status === 200 ? true : r.status === 401 || r.status === 419 ? false : null;
   } catch {}
-  verified[e] = { ok, mtime, at: Date.now() };
+  verified[f] = { ok, mtime, at: Date.now() };
   return ok;
 }
-async function authFull(e) {
-  const s = authStatus(e);
+async function authFull(e, P) {
+  const s = authStatus(e, P);
   if (!s) return s;
-  const v = await verifyLogin(e);
+  const v = await verifyLogin(e, P);
   return { ...s, verified: v, ok: s.ok && v !== false };
 }
 
 // Saved site login: is the site session cookie still valid (DEV sessions last about an hour without "Remember me")?
-function authStatus(e) {
-  const f = path.join(ROOT, '.auth', `${e}.json`);
+function authStatus(e, P) {
+  const f = authFile(e, P);
   if (!fs.existsSync(f)) return null;
   try {
     const now = Date.now() / 1000;
@@ -236,7 +275,7 @@ function progress(line) {
   broadcast('progress', runInfo);
 }
 
-function run(cmd, args, envName, meta, info = {}) {
+function run(cmd, args, envName, meta, info = {}, extraEnv = {}) {
   if (current) return false;
   log = [];
   const started = Date.now();
@@ -253,6 +292,8 @@ function run(cmd, args, envName, meta, info = {}) {
       NODE_OPTIONS: [process.env.NODE_OPTIONS, '--use-system-ca'].filter(Boolean).join(' '),
       ...(meta?.lang ? { TEST_LANG: meta.lang } : {}),
       ...(meta?.currency ? { TEST_CURRENCY: meta.currency } : {}),
+      // The open project: its addresses, saved login and tests folder.
+      ...extraEnv,
     },
   });
   // The exact command first, so "what happens in the run" also says what was asked to run.
@@ -269,7 +310,7 @@ function run(cmd, args, envName, meta, info = {}) {
     if (meta && fresh) {
       const { passed, failed, flaky, skipped, duration } = s;
       const report = saveReport(meta.id);
-      record({ at: started, env: envName, suite: meta.suite, lang: meta.lang || null, currency: meta.currency || null, task: meta.task || null, taskUrl: meta.task ? `${meta.taskBase}/_workitems/edit/${meta.task}` : null, batch: meta.batch, id: meta.id, report, passed, failed, flaky, skipped, duration, code });
+      record({ at: started, project: meta.project || null, env: envName, suite: meta.suite, lang: meta.lang || null, currency: meta.currency || null, task: meta.task || null, taskUrl: meta.task ? `${meta.taskBase}/_workitems/edit/${meta.task}` : null, batch: meta.batch, id: meta.id, report, passed, failed, flaky, skipped, duration, code });
     }
     // A stopped run (code null) also drops the waiting runs, so "stop" really stops.
     if (code === null) queue = [];
@@ -309,7 +350,7 @@ function saveReport(id) {
 }
 
 // What a queued run is, without its test data (shown in the UI).
-const queueView = (q) => ({ id: q.id, batch: q.batch, env: q.env, lang: q.lang, currency: q.currency, task: q.task, site: q.site, dashboard: q.dashboard, pages: q.pages });
+const queueView = (q) => ({ id: q.id, batch: q.batch, project: q.project?.name || null, env: q.env, lang: q.lang, currency: q.currency, task: q.task, site: q.site, dashboard: q.dashboard, pages: q.pages });
 function broadcastQueue() {
   saveQueue();
   broadcast('queue', { queue: queue.map(queueView), current: runInfo?.item || null });
@@ -331,20 +372,23 @@ function resumeQueue() {
 }
 
 // Turns one request from the UI into runs: one per chosen language (or one run when no language is chosen).
-function enqueue({ env = 'dev', headed = false, scopes = [], dashboard = false, dashPages = null, langs = [], currency = null, only = null, task = null, data = null }) {
+function enqueue({ env = 'dev', headed = false, scopes = [], dashboard = false, dashPages = null, langs = [], currency = null, only = null, task = null, data = null, project = null }) {
   // Tests the user left ticked in the list (null = all the tests of the chosen tabs / pages; [] = none of that part).
   const pick = (l) => (Array.isArray(l) ? l.filter((t) => typeof t === 'string' && t.trim()).slice(0, 300) : null);
   const onlySite = only ? pick(only.site) || [] : null, onlyDash = only ? pick(only.dash) || [] : null;
-  refreshScopes();
+  refreshScopes(project?.testsDir);
   const site = onlySite?.length === 0 ? [] : (Array.isArray(scopes) ? scopes : []).filter((s) => SCOPES[s]);
   dashboard = false;
   if (onlyDash?.length === 0) dashboard = false;
   // Dashboard pages are matched by their path in the test titles, e.g. "/admin/orders".
   const pages = Array.isArray(dashPages) ? dashPages.filter((p) => /^\/[a-z0-9/-]+$/.test(p)) : null;
   if (!site.length && !dashboard) return 0;
-  const chosen = (Array.isArray(langs) ? langs : []).filter((l) => LANGS.includes(l));
+  // The project's own languages, or the default list.
+  const known = project?.langs?.length ? project.langs : LANGS;
+  const chosen = (Array.isArray(langs) ? langs : []).filter((l) => known.includes(l));
   const batch = `${Date.now()}`;
-  const base = { batch, env: env === 'prod' ? 'prod' : 'dev', headed: !!headed, data, task: /^\d{1,7}$/.test(String(task || '').replace(/^#/, '')) ? String(task).replace(/^#/, '') : null, taskBase: azure.workspaces().url };
+  const proj = project ? { id: project.id, name: project.name, vars: project.vars } : null;
+  const base = { batch, project: proj, scopeCount: Object.keys(SCOPES).length, env: env === 'prod' ? 'prod' : 'dev', headed: !!headed, data, task: /^\d{1,7}$/.test(String(task || '').replace(/^#/, '')) ? String(task).replace(/^#/, '') : null, taskBase: azure.workspaces().url };
   const cur = CURRENCIES.includes(currency) && site.length ? currency : null;
   const items = [];
   if (site.length && chosen.length) {
@@ -365,8 +409,8 @@ function runNext() {
   runningItem = item;
   // The run uses the test data that was chosen for it (written just before it starts).
   if (item.data) fs.writeFileSync(DATA, JSON.stringify(item.data, null, 2) + '\n', 'utf-8');
-  const parts = item.site.map((s) => SCOPES[s]);
-  const all = item.site.length === Object.keys(SCOPES).length;
+  const parts = item.site.map((s) => '@' + s);
+  const all = item.site.length === (item.scopeCount ?? Object.keys(SCOPES).length);
   const args = ['playwright', 'test'];
   // A hand-picked list runs by test name (the last part of "file › group › name"). Special characters become "."
   // (any character) instead of a backslash escape, which the Windows command line would change.
@@ -376,21 +420,25 @@ function runNext() {
   if (item.headed) args.push('--headed', '--workers=1');
   const suite = all ? 'all' : item.site.join(',');
   const left = queue.filter((q) => q.batch === item.batch).length;
-  run('npx', args, item.env, { suite, lang: item.lang, currency: item.currency, task: item.task, taskBase: item.taskBase, batch: item.batch, id: item.id }, { site: item.site, dashboard: item.dashboard, pages: item.pages, lang: item.lang, currency: item.currency, item: queueView(item), batchLeft: left, queued: queue.length });
+  run('npx', args, item.env, { project: item.project?.id, suite, lang: item.lang, currency: item.currency, task: item.task, taskBase: item.taskBase, batch: item.batch, id: item.id }, { site: item.site, dashboard: item.dashboard, pages: item.pages, lang: item.lang, currency: item.currency, item: queueView(item), batchLeft: left, queued: queue.length }, item.project?.vars);
   broadcastQueue();
 }
 
 // Test titles per run scope, from `playwright test --list` (the json reporter on stdout writes no file).
-let testIndex = null;
-function loadTestIndex() {
-  testIndex ||= new Promise((resolve) => {
-    const p = spawn('npx', ['playwright', 'test', '--list', '--reporter=json'], { cwd: ROOT, shell: true });
+// Test titles per project (key: its tests folder; '' = the default suites).
+const testIndexes = new Map();
+const testIndexReset = () => testIndexes.clear();
+function loadTestIndex(P) {
+  const key = P?.testsDir || '';
+  if (testIndexes.has(key)) return testIndexes.get(key);
+  const promise = new Promise((resolve) => {
+    const p = spawn('npx', ['playwright', 'test', '--list', '--reporter=json'], { cwd: ROOT, shell: true, env: { ...process.env, ...(P?.vars || {}) } });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
     p.on('close', () => {
       try {
         const r = JSON.parse(out.slice(out.indexOf('{')));
-        refreshScopes();
+        refreshScopes(P?.testsDir);
         const index = Object.fromEntries(Object.keys(SCOPES).map((k) => [k, []]));
         const walk = (suite, prefix) => {
           for (const sp of suite.specs || []) {
@@ -402,12 +450,13 @@ function loadTestIndex() {
         for (const s of r.suites || []) walk(s, '');
         resolve(index);
       } catch {
-        testIndex = null;
+        testIndexes.delete(key);
         resolve(null);
       }
     });
   });
-  return testIndex;
+  testIndexes.set(key, promise);
+  return promise;
 }
 
 const stripAnsi = (s) => String(s || '').replace(/\u001b\[[0-9;]*m/g, '');
@@ -504,18 +553,18 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 /* ---------- the developer's handoff test, and agents ---------- */
 // The automatic test from the developer's handoff of a task: saved as tests/site/tasks/task-<id>.spec.ts
 // (the newest handoff replaces the file), checked that Playwright loads it, and its test names returned to run.
-async function saveHandoffTest(id, item) {
+async function saveHandoffTest(id, item, P = agentProject) {
   const err = (status, message) => Object.assign(new Error(message), { status });
   const code = item?.handoff?.code || '';
   if (!code) throw err(404, 'אין במסירה של המפתחת בדיקה אוטומטית');
   if (!/fixtures\/test/.test(code) || !/@task-\d+/.test(code)) throw err(400, 'הבדיקה במסירה לא בנויה לפי התשתית (חסר הייבוא מ-fixtures/test או התגית @task). צריך לבקש מהמפתחת להריץ שוב את הפקודה.');
-  const rel = `tests/site/tasks/task-${id}.spec.ts`;
+  const rel = `${P?.testsDir || 'tests/site'}/tasks/task-${id}.spec.ts`;
   const file = path.join(ROOT, rel);
   const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : null;
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, code.replace(/\r?\n/g, '\n'), 'utf-8');
   const listed = await new Promise((resolve) => {
-    const p = spawn('npx', ['playwright', 'test', '--list', '--reporter=list', JSON.stringify(rel)], { cwd: ROOT, shell: true });
+    const p = spawn('npx', ['playwright', 'test', '--list', '--reporter=list', JSON.stringify(rel)], { cwd: ROOT, shell: true, env: { ...process.env, ...(P?.vars || {}) } });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (out += d));
@@ -527,14 +576,15 @@ async function saveHandoffTest(id, item) {
     else fs.writeFileSync(file, before, 'utf-8');
     throw err(400, `הבדיקה מהמסירה לא נטענת: ${listed.out.slice(-300)}`);
   }
-  testIndex = null;
+  testIndexReset();
   const titles = listed.out.split('\n').filter((l) => l.includes(`task-${id}.spec.ts`)).map((l) => l.split(' › ').pop().trim()).filter(Boolean);
   return { file: rel, titles, area: item.handoff.area, by: item.handoff.by };
 }
 
 // A test run an agent can wait for: queued like any run (so it waits its turn), resolved when its batch ended.
+let agentProject = null; // the project of the agent that is working now (one agent at a time)
 function runTests(opts) {
-  const n = enqueue(opts);
+  const n = enqueue({ project: agentProject, ...opts });
   if (!n) return Promise.reject(new Error('לא נמצאו בדיקות להריץ'));
   const batch = enqueue.lastBatch;
   return new Promise((resolve) => batchWaiters.set(batch, [...(batchWaiters.get(batch) || []), resolve]));
@@ -573,6 +623,8 @@ function cleanPreset(p = {}, i = 0) {
     extra: String(p.extra || '').replace(/[^\d, ]/g, '').slice(0, 400),
     env: p.env === 'prod' ? 'prod' : 'dev',
     where: ['all', 'site', 'dashboard'].includes(p.where) ? p.where : 'all',
+    // The project it belongs to (its addresses, tests and Azure place).
+    projectId: /^[\w-]{1,40}$/.test(p.projectId || '') ? p.projectId : null,
     // Days of the week it runs on (0 = Sunday … 6 = Saturday); by default Sunday to Thursday.
     daily: {
       on: !!p.daily?.on,
@@ -606,6 +658,8 @@ function startAgent(name, input = {}, why = 'ידני') {
   const a = agents.AGENTS[name];
   if (!a) return { error: 'אין סוכן כזה' };
   if (agentRun?.status === 'running') return { error: `${agentRun.title} עדיין עובד. אפשר להפעיל סוכן נוסף כשהוא יסיים` };
+  agentProject = projects.ctx(projects.get(input.project));
+  if (agentProject) useProjectAzure(agentProject);
   const run = { id: `${Date.now()}`, name, title: input.title || a.name, icon: a.icon, input, why, started: Date.now(), log: [], status: 'running', result: null, error: null };
   agentRun = run;
   const log = (line) => {
@@ -643,7 +697,7 @@ setInterval(() => {
   }
   if (dailyWaiting.length && agentRun?.status !== 'running') {
     const p = dailyWaiting.shift();
-    startAgent('sweep', { ...p, title: p.name, preset: p.id }, 'יומי');
+    startAgent('sweep', { ...p, title: p.name, preset: p.id, project: p.projectId }, 'יומי');
   }
 }, 30_000).unref();
 
@@ -688,7 +742,7 @@ function toFiles(files = [], artifacts = []) {
   return [...fromBrowser, ...fromReports];
 }
 
-async function azureRoute(req, res, p, q, json) {
+async function azureRoute(req, res, p, q, json, P = null) {
   switch (p) {
     case 'status':
       try {
@@ -747,14 +801,14 @@ async function azureRoute(req, res, p, q, json) {
     }
     case 'daily': {
       const d = await azure.daily(q('date'));
-      d.runs = readHistory().filter((r) => azure.ilDate(r.at) === d.date);
+      d.runs = readHistory().filter((r) => azure.ilDate(r.at) === d.date && (!P || r.project === P.id));
       return json(200, d);
     }
     case 'team':
       return json(200, await azure.teamStatus());
     case 'monthly': {
       const m = await azure.monthly(q('month'));
-      m.runs = readHistory().filter((r) => azure.ilDate(r.at).startsWith(m.month));
+      m.runs = readHistory().filter((r) => azure.ilDate(r.at).startsWith(m.month) && (!P || r.project === P.id));
       return json(200, m);
     }
   }
@@ -768,6 +822,38 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(obj));
   };
 
+  // Only this computer's own addresses (protects against DNS-rebinding pages in the browser).
+  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) {
+    res.writeHead(403);
+    return res.end('Forbidden');
+  }
+  // Sign-in: everything except the login page and its own routes needs a signed-in user.
+  if (await users.route(req, res, url.pathname, body, json)) return;
+  if (!users.current(req)) {
+    if (url.pathname.startsWith('/api/')) return json(401, { error: 'צריך להיכנס קודם', login: true });
+    if (!['/login.html', '/i18n.js', '/favicon.ico'].includes(url.pathname)) {
+      res.writeHead(302, { Location: '/login.html' });
+      return res.end();
+    }
+  }
+  // The open project (sent by the UI in X-Project): only the signed-in user's own.
+  const me = users.current(req);
+  const P = (() => {
+    const p = projects.get(req.headers['x-project'] || url.searchParams.get('project'));
+    return p && me && p.owner === me.id ? projects.ctx(p) : null;
+  })();
+  if (url.pathname === '/api/projects') {
+    return json(200, autoqaData.projects({ user: me }).map((p) => ({ ...p, runs: readHistory().filter((h) => h.project === p.id).slice(-1)[0] || null })));
+  }
+  if (url.pathname === '/api/project/open' && req.method === 'POST') {
+    if (!P) return json(404, { error: 'הפרויקט לא נמצא' });
+    if (P.azure) useProjectAzure(P);
+    starterTests(P);
+    return json(200, { ok: true, azure: azure.workspaces() });
+  }
+  // AutoQA (site checks, vault, projects) inside the run UI, with the same users and sign-in.
+  if (url.pathname === '/aq' || url.pathname.startsWith('/aq/')) return autoqa.handle(req, res, '/aq');
+
   // Which Azure place (organization + project) the tasks and bugs come from.
   if (url.pathname === '/api/azure-workspace' && req.method === 'POST') {
     const { key } = await body(req);
@@ -775,7 +861,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname.startsWith('/api/azure/')) {
     try {
-      return await azureRoute(req, res, url.pathname.slice('/api/azure/'.length), (k) => url.searchParams.get(k), json);
+      return await azureRoute(req, res, url.pathname.slice('/api/azure/'.length), (k) => url.searchParams.get(k), json, P);
     } catch (e) {
       const code = { NO_TOKEN: 401, AUTH: 401, FORBIDDEN: 403 }[e.code] || 500;
       return json(code, { error: e.message, code: e.code || 'ERROR' });
@@ -807,7 +893,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/api/config') {
     const { envs, areas, tags, manager, assignedIdentities } = azure.CFG;
-    return json(200, { envs, areas, tags, manager, assignTo: assignedIdentities[0], azure: azure.workspaces(), scopes: refreshScopes(), langs: LANGS, currencies: CURRENCIES });
+    return json(200, { envs: P ? { dev: { label: 'DEV', site: P.site.dev, dashboard: P.dash.dev }, prod: { label: 'ייצור', site: P.site.prod, dashboard: P.dash.prod } } : envs, areas, tags, manager, assignTo: assignedIdentities[0], azure: azure.workspaces(), scopes: refreshScopes(P?.testsDir), langs: P?.langs?.length ? P.langs : LANGS, currencies: CURRENCIES });
   }
   if (url.pathname === '/api/data' && req.method === 'GET') return json(200, JSON.parse(fs.readFileSync(DATA, 'utf-8')));
   if (url.pathname === '/api/data' && req.method === 'POST') {
@@ -816,7 +902,7 @@ const server = http.createServer(async (req, res) => {
     return json(200, { ok: true });
   }
   if (url.pathname === '/api/auth') {
-    const [dev, prod] = await Promise.all([authFull('dev'), authFull('prod')]);
+    const [dev, prod] = await Promise.all([authFull('dev', P), authFull('prod', P)]);
     return json(200, { dev, prod, vercelBypass: !!vercel.bypassSecret() });
   }
   if (url.pathname === '/api/vercel' && req.method === 'POST') {
@@ -824,16 +910,17 @@ const server = http.createServer(async (req, res) => {
     return json(200, { set: !!vercel.bypassSecret() });
   }
   if (url.pathname === '/api/run' && req.method === 'POST') {
-    const n = enqueue(await body(req));
+    const n = enqueue({ ...(await body(req)), project: P });
     return n ? json(200, { ok: true, added: n, queued: queue.length, running: !!current }) : json(400, { error: 'No tests selected' });
   }
   // One test of the last run, again: same environment, language and currency as that run, current test data.
   if (url.pathname === '/api/rerun' && req.method === 'POST') {
     const { title, project } = await body(req);
     if (!title) return json(400, { error: 'לא נבחרה בדיקה' });
-    const last = readHistory().filter((h) => h.suite).slice(-1)[0] || {};
-    refreshScopes();
+    const last = readHistory().filter((h) => h.suite && (!P || h.project === P.id)).slice(-1)[0] || {};
+    refreshScopes(P?.testsDir);
     const n = enqueue({
+      project: P,
       env: last.env || 'dev', scopes: Object.keys(SCOPES), langs: last.lang ? [last.lang] : [], currency: last.currency || null,
       only: { site: [title], dash: [] },
     });
@@ -861,20 +948,21 @@ const server = http.createServer(async (req, res) => {
     return json(200, { ok: true });
   }
   // The login of each environment for the login window to fill in (the password is encrypted by Windows, never sent back).
-  if (url.pathname === '/api/creds' && req.method === 'GET') return json(200, { dev: secrets.info('dev'), prod: secrets.info('prod') });
+  const credKey = (e) => (P ? P.creds(e) : e === 'prod' ? 'prod' : 'dev');
+  if (url.pathname === '/api/creds' && req.method === 'GET') return json(200, { dev: secrets.info(credKey('dev')), prod: secrets.info(credKey('prod')) });
   if (url.pathname === '/api/creds' && req.method === 'POST') {
     const { env: e, user, password, remove } = await body(req);
     try {
-      if (remove) secrets.remove(e);
-      else secrets.save(e, user, password);
-      return json(200, { dev: secrets.info('dev'), prod: secrets.info('prod') });
+      if (remove) secrets.remove(credKey(e));
+      else secrets.save(credKey(e), user, password);
+      return json(200, { dev: secrets.info(credKey('dev')), prod: secrets.info(credKey('prod')) });
     } catch (err) {
       return json(400, { error: err.message });
     }
   }
   if (url.pathname === '/api/login' && req.method === 'POST') {
     const { env = 'dev' } = await body(req);
-    return run('node', ['scripts/login.js'], env) ? json(200, { ok: true }) : json(409, { error: 'busy' });
+    return run('node', ['scripts/login.js'], env, null, {}, P?.vars) ? json(200, { ok: true }) : json(409, { error: 'busy' });
   }
   if (url.pathname === '/api/stop' && req.method === 'POST') {
     queue = [];
@@ -883,7 +971,7 @@ const server = http.createServer(async (req, res) => {
     return json(200, { ok: true });
   }
   if (url.pathname === '/api/summary') return json(200, summary() || {});
-  if (url.pathname === '/api/tests') return json(200, (await loadTestIndex()) || {});
+  if (url.pathname === '/api/tests') return json(200, (await loadTestIndex(P)) || {});
   if (url.pathname === '/api/check' && req.method === 'POST') {
     try {
       return json(200, await autoCheck(await body(req)));
@@ -917,7 +1005,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
   // Recording a manual check, and what is made from it (an automatic test, or a bug draft).
-  if (url.pathname === '/api/record' && req.method === 'GET') return json(200, { current: recorder.currentId(), list: recorder.list() });
+  if (url.pathname === '/api/record' && req.method === 'GET') return json(200, { current: recorder.currentId(), list: recorder.list().filter((r) => (P ? r.project === P.id : true)) });
   if (url.pathname === '/api/record/get') {
     const r = recorder.get(url.searchParams.get('id'));
     return r ? json(200, r) : json(404, { error: 'ההקלטה לא נמצאה' });
@@ -925,8 +1013,11 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/record/start' && req.method === 'POST') {
     try {
       const b = await body(req);
-      const start = /^https:\/\/[^/]+\.example\.(dev|com)(\/|$)/.test(b.url || '') ? b.url : azure.CFG.envs[b.env]?.site;
-      return json(200, await recorder.start({ env: b.env === 'prod' ? 'prod' : 'dev', url: start, notes: b.notes || '' }, (r) => broadcast('record', r)));
+      const e = b.env === 'prod' ? 'prod' : 'dev';
+      const home = P ? P.site[e] : azure.CFG.envs[e]?.site;
+      // Any page of the project's own site; otherwise its home page.
+      const start = /^https?:\/\//.test(b.url || '') && home && new URL(b.url).host === new URL(home).host ? b.url : home;
+      return json(200, await recorder.start({ env: e, url: start, notes: b.notes || '', project: P?.id || null, storage: P ? P.storage(e) : null }, (r) => broadcast('record', r)));
     } catch (e) {
       return json(400, { error: e.message });
     }
@@ -937,17 +1028,22 @@ const server = http.createServer(async (req, res) => {
     try {
       const { id } = await body(req);
       if (!/^\d{1,7}$/.test(String(id))) return json(400, { error: 'צריך מספר משימה' });
-      return json(200, await saveHandoffTest(id, await azure.getItem(id)));
+      return json(200, await saveHandoffTest(id, await azure.getItem(id), P));
     } catch (e) {
       return json(e.code === 'AUTH' ? 401 : e.status || 500, { error: e.message, code: e.code });
     }
   }
 
   /* ---------- agents ---------- */
-  if (url.pathname === '/api/agents' && req.method === 'GET') return json(200, { list: agents.list(), state: agentView(), settings: agentSettings() });
+  if (url.pathname === '/api/agents' && req.method === 'GET') {
+    const settings = agentSettings();
+    // Inside a project: its own agents (the old ones with no project are shown in every project).
+    if (P) settings.presets = settings.presets.filter((p) => !p.projectId || p.projectId === P.id);
+    return json(200, { list: agents.list(), state: agentView(), settings });
+  }
   if (url.pathname === '/api/agents/run' && req.method === 'POST') {
     const b = await body(req);
-    const r = startAgent(b.name, b.input || {});
+    const r = startAgent(b.name, { ...(b.input || {}), project: P?.id || null });
     return r.error ? json(400, r) : json(200, r);
   }
   if (url.pathname === '/api/azure-tags') {
@@ -980,7 +1076,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/api/agents/presets' && req.method === 'POST') {
     const b = await body(req);
-    writeAgents({ ...readAgents(), presets: (Array.isArray(b.presets) ? b.presets : []).slice(0, 20).map(cleanPreset) });
+    // Inside a project only its own agents are sent; the other projects' agents are kept.
+    const sent = (Array.isArray(b.presets) ? b.presets : []).slice(0, 20).map((p) => ({ ...p, projectId: p.projectId || P?.id || null })).map(cleanPreset);
+    const others = P ? agentSettings().presets.filter((p) => p.projectId && p.projectId !== P.id) : [];
+    writeAgents({ ...readAgents(), presets: [...others, ...sent].slice(0, 60) });
     return json(200, agentSettings());
   }
 
@@ -989,11 +1088,11 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       const rec = recorder.get(b.id);
       if (!rec) return json(404, { error: 'ההקלטה לא נמצאה' });
-      const urls = Object.fromEntries(Object.entries(azure.CFG.envs).map(([k, v]) => [k, { site: v.site, dashboard: v.dashboard }]));
+      const urls = P ? { dev: { site: P.site.dev, dashboard: P.dash.dev }, prod: { site: P.site.prod, dashboard: P.dash.prod } } : Object.fromEntries(Object.entries(azure.CFG.envs).map(([k, v]) => [k, { site: v.site, dashboard: v.dashboard }]));
       const r = await ai.testFromRecording({ recording: rec, name: b.name, notes: b.notes, urls });
       if (!/@recorded/.test(r.code || '') || !/fixtures\/test/.test(r.code)) return json(400, { error: 'Claude החזיר בדיקה לא במבנה של הפרויקט. נסי שוב.' });
       const slug = String(r.fileName || b.name || 'recorded').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'recorded';
-      const dir = path.join(ROOT, 'tests', 'site', 'recorded');
+      const dir = path.join(ROOT, P?.testsDir || 'tests/site', 'recorded');
       fs.mkdirSync(dir, { recursive: true });
       let file = path.join(dir, `${slug}.spec.ts`);
       for (let i = 2; fs.existsSync(file); i++) file = path.join(dir, `${slug}-${i}.spec.ts`);
@@ -1010,7 +1109,7 @@ const server = http.createServer(async (req, res) => {
         fs.rmSync(file, { force: true });
         return json(400, { error: `הבדיקה שנוצרה לא נטענת, ולכן לא נשמרה. נסי שוב. (${listed.out.slice(-300)})` });
       }
-      testIndex = null;
+      testIndexReset();
       const rel = path.relative(ROOT, file).replace(/\\/g, '/');
       recorder.mark(rec.id, { test: rel });
       return json(200, { file: rel, title: r.title, code: r.code, via: r.via, warning: r.warning });
@@ -1018,7 +1117,7 @@ const server = http.createServer(async (req, res) => {
       return json(400, { error: e instanceof ai.AiError ? e.message : `משהו השתבש: ${e.message}` });
     }
   }
-  if (url.pathname === '/api/history') return json(200, readHistory());
+  if (url.pathname === '/api/history') return json(200, readHistory().filter((h) => (P ? h.project === P.id : true)));
   if (url.pathname === '/api/artifact') {
     const f = reportFile(url.searchParams.get('p'));
     return f ? serveFile(res, f) : json(404, { error: 'Not found' });
@@ -1048,6 +1147,10 @@ const server = http.createServer(async (req, res) => {
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => azure.closeWorker().finally(() => process.exit(0)));
 
 // Local only: the server holds the Azure token, so it is not exposed to the network.
+// Every project's own Azure place is in the places list (the global "tasks" screen can show any of them).
+for (const p of require('../autoqa/server/store').read('projects', []))
+  if (p.azure?.org && p.azure?.project) azure.addWorkspace({ key: `p-${p.id}`, label: p.name, org: p.azure.org, project: p.azure.project });
+
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`\n  QA AI Runner →  http://localhost:${PORT}\n`);
   const resumed = resumeQueue();

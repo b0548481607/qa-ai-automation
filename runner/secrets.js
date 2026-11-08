@@ -8,7 +8,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const DIR = path.join(__dirname, '..', '.auth');
-const file = (env) => path.join(DIR, `creds-${env === 'prod' ? 'prod' : 'dev'}.json`);
+// env is 'dev' / 'prod', or a project's own key ('p-<project id>-dev').
+const file = (env) => path.join(DIR, `creds-${/^p-[\w-]{1,40}-(dev|prod)$/.test(env) ? env : env === 'prod' ? 'prod' : 'dev'}.json`);
 
 // The text goes through stdin, never on the command line.
 function ps(script, input) {
