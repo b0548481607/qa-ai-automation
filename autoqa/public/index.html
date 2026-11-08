@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoQA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f5fb; --card: #ffffff; --ink: #161a2b; --muted: #687085; --line: #e3e6ef;
+    --brand: #4f46e5; --brand-2: #eceafe; --ok: #0f7b55; --ok-bg: #e5f6ee; --bad: #c42b2b; --bad-bg: #fdecec;
+    --warn: #966400; --warn-bg: #fff5d9; --console: #111827;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  a { color: var(--brand); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; letter-spacing: .2px; }
+  .logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--brand); display: grid; place-items: center; color: #fff; font-style: normal; font-size: 16px; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button { border: 0; background: none; padding: 8px 12px; border-radius: 10px; font: inherit; color: var(--muted); cursor: pointer; }
+  nav button.on { background: var(--brand-2); color: var(--brand); font-weight: 600; }
+  .spacer { flex: 1; }
+  main { max-width: 1180px; margin: 22px auto; padding: 0 16px; }
+  .card { background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(16,24,40,.05); margin-bottom: 18px; }
+  h2 { margin: 0 0 14px; font-size: 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h3 { margin: 14px 0 8px; font-size: 15px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
+  input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; color: var(--ink); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-2); border-color: var(--brand); }
+  textarea { min-height: 64px; resize: vertical; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .stack > * + * { margin-top: 12px; }
+  .btn { border: 0; background: var(--brand); color: #fff; padding: 9px 16px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.ghost { background: var(--brand-2); color: var(--brand); }
+  .btn.danger { background: var(--bad-bg); color: var(--bad); }
+  .btn.mini { padding: 5px 10px; font-size: 13px; }
+  .notes { color: var(--muted); font-size: 12.5px; }
+  .chk { display: flex; gap: 8px; align-items: center; font-weight: 400; color: var(--ink); font-size: 14px; margin: 4px 0; cursor: pointer; }
+  .chk input { width: auto; }
+  .seg { display: inline-flex; background: var(--bg); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: none; padding: 7px 14px; border-radius: 8px; font: inherit; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: start; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .pill { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block; }
+  .pill.passed { background: var(--ok-bg); color: var(--ok); } .pill.failed { background: var(--bad-bg); color: var(--bad); } .pill.skipped { background: var(--warn-bg); color: var(--warn); }
+  .tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--brand-2); color: var(--brand); white-space: nowrap; }
+  .alert { padding: 10px 14px; border-radius: 12px; font-size: 14px; }
+  .alert.ok { background: var(--ok-bg); color: var(--ok); } .alert.bad { background: var(--bad-bg); color: var(--bad); } .alert.warn { background: var(--warn-bg); color: var(--warn); } .alert.info { background: var(--brand-2); color: var(--ink); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .kpi { border-radius: 12px; padding: 12px 14px; background: var(--bg); font-size: 13.5px; border: 2px solid transparent; }
+  .kpi b { display: block; font-size: 24px; } .kpi.ok b { color: var(--ok); } .kpi.bad b { color: var(--bad); } .kpi.warn b { color: var(--warn); }
+  .kpi[data-kstatus] { cursor: pointer; } .kpi[data-kstatus]:hover { border-color: var(--line); } .kpi[data-kstatus].on { border-color: var(--brand); }
+  .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 14px; margin: 6px 0; }
+  .nowrun { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--brand-2); font-size: 14px; }
+  .meter { height: 8px; background: rgba(0,0,0,.07); border-radius: 99px; overflow: hidden; margin-top: 8px; } .meter i { display: block; height: 100%; background: var(--brand); transition: width .3s; }
+  .flog { list-style: none; margin: 0; padding: 10px 14px; background: var(--console); color: #d1d5db; border-radius: 12px; font: 13px/1.6 Consolas, monospace; max-height: 220px; overflow: auto; direction: ltr; text-align: left; }
+  .flog .p { color: #34d399; } .flog .f { color: #f87171; }
+  tr.trow { cursor: pointer; } tr.trow:hover td { background: var(--bg); }
+  tr.tdet > td { background: var(--bg); padding: 12px 16px 16px; }
+  th[data-sort] { cursor: pointer; user-select: none; white-space: nowrap; } th.sorted { color: var(--brand); }
+  table.checks { background: var(--card); border-radius: 10px; overflow: hidden; margin: 0 0 10px; }
+  table.checks tr.no td { background: var(--bad-bg); } table.checks tr.info td { background: var(--warn-bg); }
+  .goal { margin: 0 0 10px; } .goal b { color: var(--brand); }
+  .why { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--bad-bg); color: var(--bad); font-size: 13.5px; }
+  .shot { max-width: 420px; width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  .item { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  .item h4 { margin: 0 0 8px; font-size: 14.5px; display: flex; gap: 8px; align-items: center; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .pcard { border: 1px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; background: #fff; }
+  .pcard:hover { border-color: var(--brand); }
+  .empty { text-align: center; padding: 30px 10px; color: var(--muted); }
+  .auth { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+  .auth .card { width: 100%; max-width: 400px; }
+  .lock { font-size: 13px; color: var(--ok); background: var(--ok-bg); padding: 8px 12px; border-radius: 10px; }
+  .modal { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal.on { display: flex; }
+  .modal .card { max-width: 480px; width: 100%; margin: 0; }
+  .toast { position: fixed; bottom: 20px; inset-inline-start: 50%; transform: translateX(50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60; }
+  [dir=ltr] .toast { transform: translateX(-50%); }
+  .toast.on { opacity: 1; }
+  bdi { unicode-bidi: isolate; }
+  @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } header { padding: 10px 16px; } main { margin-top: 14px; } }
+</style>
+</head>
+<body>
+
+<!-- ============ login / first setup ============ -->
+<div class="auth" id="authView" hidden>
+  <div class="card stack">
+    <div class="row"><div class="logo"><i>✓</i>AutoQA</div><div class="spacer"></div><div class="seg langseg"><button data-lang="he">עב</button><button data-lang="en">EN</button></div></div>
+    <h2 id="authTitle"></h2>
+    <p class="notes" id="authSub" style="margin:0"></p>
+    <form id="authForm" class="stack" autocomplete="on">
+      <div><label for="aUser" data-t="username"></label><input id="aUser" autocomplete="username" required dir="ltr"></div>
+      <div><label for="aPass" data-t="password"></label><input id="aPass" type="password" autocomplete="current-password" required dir="ltr"></div>
+      <div id="aPass2Row" hidden><label for="aPass2" data-t="passwordAgain"></label><input id="aPass2" type="password" autocomplete="new-password" dir="ltr"></div>
+      <div id="authErr"></div>
+      <button class="btn" id="authBtn" type="submit" style="width:100%;justify-content:center"></button>
+    </form>
+    <div class="lock" data-t="lockNote"></div>
+  </div>
+</div>
+
+<!-- ============ app ============ -->
+<div id="appView" hidden>
+<header>
+  <div class="logo"><i>✓</i>AutoQA</div>
+  <nav id="nav">
+    <button data-view="run" data-t="navRun"></button>
+    <button data-view="projects" data-t="navProjects"></button>
+    <button data-view="vault" data-t="navVault"></button>
+    <button data-view="history" data-t="navHistory"></button>
+    <button data-view="settings" data-t="navSettings"></button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="seg langseg"><button data-lang="he">עב</button><button data-lang="en">EN</button></div>
+  <span class="notes" id="whoami"></span>
+  <button class="btn mini ghost" id="logout" data-t="logout"></button>
+</header>
+
+<main>
+  <!-- RUN -->
+  <section class="view" id="v-run">
+    <div class="card" id="runSetup">
+      <h2 data-t="runTitle"></h2>
+      <div id="runEmpty" class="empty" hidden><p data-t="noProjects"></p><button class="btn" data-goto="projects" data-t="addProject"></button></div>
+      <div id="runForm" class="stack">
+        <div class="grid">
+          <div><label for="rProject" data-t="project"></label><select id="rProject"></select></div>
+          <div><label data-t="environment"></label><div class="seg" id="rEnv"></div></div>
+        </div>
+        <div>
+          <div class="row"><label style="margin:0" data-t="pagesToCheck"></label><div class="spacer"></div>
+            <button type="button" class="btn mini ghost" id="rAll" data-t="selectAll"></button><button type="button" class="btn mini ghost" id="rNone" data-t="clearAll"></button></div>
+          <div class="pages" id="rPages"></div>
+        </div>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="rHeaded"> <span data-t="showBrowser"></span></label>
+          <div class="spacer"></div>
+          <span class="notes" id="rWhy"></span>
+          <button class="btn danger" id="rStop" disabled data-t="stop"></button>
+          <button class="btn" id="rGo" disabled data-t="runBtn"></button>
+        </div>
+        <div class="nowrun" id="nowRun" hidden></div>
+      </div>
+    </div>
+
+    <div class="card" id="resCard" hidden>
+      <h2><span data-t="results"></span> <span class="notes" id="resMeta"></span></h2>
+      <div class="kpis">
+        <div class="kpi ok" data-kstatus="passed"><span data-t="passed"></span><b id="kPassed">–</b></div>
+        <div class="kpi bad" data-kstatus="failed"><span data-t="failed"></span><b id="kFailed">–</b></div>
+        <div class="kpi warn" data-kstatus="skipped"><span data-t="skipped"></span><b id="kSkipped">–</b></div>
+        <div class="kpi"><span data-t="duration"></span><b id="kDur">–</b></div>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <input id="fText" type="search" style="max-width:240px">
+        <select id="fStatus" style="max-width:170px"></select>
+        <button type="button" class="btn mini ghost" id="fClear" data-t="clearFilter"></button>
+        <span class="notes" id="fCount"></span>
+      </div>
+      <table>
+        <thead id="tHead"><tr><th style="width:100px" data-sort="status" data-t="status"></th><th data-sort="title" data-t="page"></th><th data-sort="path" data-t="address"></th><th style="width:80px" data-sort="duration" data-t="time"></th><th style="width:110px"></th></tr></thead>
+        <tbody id="tests"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2 data-t="liveLog"></h2>
+      <ul class="flog" id="flog"></ul>
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section class="view" id="v-projects" hidden>
+    <div class="card" id="projList">
+      <h2><span data-t="navProjects"></span><span class="spacer"></span><button class="btn" id="pNew" data-t="addProject"></button></h2>
+      <div class="list" id="pCards"></div>
+    </div>
+    <div class="card" id="projEdit" hidden>
+      <h2 id="peTitle"></h2>
+      <form id="peForm" class="stack" autocomplete="off">
+        <div class="grid">
+          <div><label for="peName" data-t="projectName"></label><input id="peName" required></div>
+          <div><label for="peDesc" data-t="description"></label><input id="peDesc"></div>
+        </div>
+        <h3 data-t="environments"></h3>
+        <p class="notes" style="margin-top:-6px" data-t="envHelp"></p>
+        <div id="peEnvs"></div>
+        <button type="button" class="btn mini ghost" id="peAddEnv" data-t="addEnv"></button>
+        <h3 data-t="pages"></h3>
+        <p class="notes" style="margin-top:-6px" data-t="pagesHelp"></p>
+        <div id="pePages"></div>
+        <button type="button" class="btn mini ghost" id="peAddPage" data-t="addPage"></button>
+        <h3 data-t="checksOptions"></h3>
+        <div class="grid">
+          <div>
+            <label class="chk"><input type="checkbox" id="oLinks"> <span data-t="optLinks"></span></label>
+            <label class="chk"><input type="checkbox" id="oJs"> <span data-t="optJs"></span></label>
+            <label class="chk"><input type="checkbox" id="oReq"> <span data-t="optReq"></span></label>
+          </div>
+          <div><label for="oLoad" data-t="optMaxLoad"></label><input id="oLoad" type="number" min="1" max="120" dir="ltr"></div>
+          <div><label for="oView" data-t="optViewport"></label><select id="oView"><option value="desktop" data-t="desktop"></option><option value="mobile" data-t="mobile"></option></select></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" type="submit" data-t="save"></button>
+          <button class="btn ghost" type="button" id="peCancel" data-t="cancel"></button>
+          <div class="spacer"></div>
+          <button class="btn danger" type="button" id="peDelete" data-t="deleteProject"></button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- VAULT -->
+  <section class="view" id="v-vault" hidden>
+    <div class="card">
+      <h2 data-t="navVault"></h2>
+      <div class="lock" data-t="vaultNote"></div>
+      <table style="margin-top:12px">
+        <thead><tr><th data-t="label"></th><th data-t="username"></th><th data-t="password"></th><th data-t="updated"></th><th style="width:150px"></th></tr></thead>
+        <tbody id="vRows"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2 id="vfTitle"></h2>
+      <form id="vForm" class="stack" autocomplete="off">
+        <div class="grid">
+          <div><label for="vLabel" data-t="label"></label><input id="vLabel" required></div>
+          <div><label for="vUser" data-t="siteUsername"></label><input id="vUser" dir="ltr" autocomplete="off"></div>
+          <div><label for="vPass" data-t="sitePassword"></label><div class="row" style="flex-wrap:nowrap"><input id="vPass" type="password" dir="ltr" autocomplete="new-password"><button type="button" class="btn mini ghost" id="vShow">👁</button></div>
+            <small class="notes" id="vPassHint" hidden data-t="keepPassword"></small></div>
+        </div>
+        <div class="row"><button class="btn" type="submit" data-t="save"></button><button class="btn ghost" type="button" id="vCancel" hidden data-t="cancel"></button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="v-history" hidden>
+    <div class="card">
+      <h2 data-t="navHistory"></h2>
+      <table>
+        <thead><tr><th data-t="when"></th><th data-t="project"></th><th data-t="environment"></th><th data-t="successRate"></th><th data-t="passed"></th><th data-t="duration"></th></tr></thead>
+        <tbody id="hRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings" hidden>
+    <div class="card">
+      <h2 data-t="changePassword"></h2>
+      <form id="pwForm" class="grid" autocomplete="off">
+        <div><label for="pwCur" data-t="currentPassword"></label><input id="pwCur" type="password" dir="ltr" autocomplete="current-password" required></div>
+        <div><label for="pwNew" data-t="newPassword"></label><input id="pwNew" type="password" dir="ltr" autocomplete="new-password" required></div>
+        <div style="align-self:end"><button class="btn" type="submit" data-t="save"></button></div>
+      </form>
+    </div>
+    <div class="card" id="usersCard" hidden>
+      <h2 data-t="users"></h2>
+      <table><thead><tr><th data-t="username"></th><th data-t="role"></th><th data-t="created"></th></tr></thead><tbody id="uRows"></tbody></table>
+      <h3 data-t="addUser"></h3>
+      <form id="uForm" class="grid" autocomplete="off">
+        <div><label for="uName" data-t="username"></label><input id="uName" dir="ltr" required></div>
+        <div><label for="uPass" data-t="initialPassword"></label><input id="uPass" type="password" dir="ltr" autocomplete="new-password" required></div>
+        <div><label for="uRole" data-t="role"></label><select id="uRole"><option value="user" data-t="roleUser"></option><option value="admin" data-t="roleAdmin"></option></select></div>
+        <div style="align-self:end"><button class="btn" type="submit" data-t="addUser"></button></div>
+      </form>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="modal" id="modal"><div class="card stack"><h2 id="mTitle" style="margin:0"></h2><div id="mBody"></div>
+  <div class="row"><button class="btn" id="mOk"></button><button class="btn ghost" id="mCancel" data-t="cancel"></button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= texts (Hebrew / English) ================= */
+const T = {
+  he: {
+    username: 'שם משתמש', password: 'סיסמה', passwordAgain: 'סיסמה שוב',
+    setupTitle: 'ברוכים הבאים ל-AutoQA', setupSub: 'יוצרים את המשתמש הראשון. הוא יהיה מנהל המערכת.', setupBtn: 'יצירת משתמש וכניסה',
+    loginTitle: 'כניסה', loginSub: 'בדיקות אוטומטיות לכל אתר', loginBtn: 'כניסה',
+    lockNote: '🔒 הסיסמאות מוצפנות. הכספת נפתחת רק עם הסיסמה שלך, ואף אחד אחר לא יכול לקרוא אותה, גם לא מקובצי המערכת.',
+    navRun: '▶ הרצת בדיקות', navProjects: '📁 פרויקטים', navVault: '🔐 כספת', navHistory: '🕘 היסטוריה', navSettings: '⚙️ הגדרות', logout: 'יציאה',
+    runTitle: 'הרצת בדיקות', noProjects: 'עדיין אין פרויקטים. מתחילים בהגדרת אתר לבדיקה.', addProject: '+ פרויקט חדש',
+    project: 'פרויקט', environment: 'סביבה', pagesToCheck: 'אילו דפים לבדוק?', selectAll: 'סמן הכל', clearAll: 'נקה הכל',
+    showBrowser: 'להציג את הדפדפן בזמן הריצה', stop: 'עצירה', runBtn: '▶ הרצה', whyNoPages: 'צריך לבחור לפחות דף אחד', whyRunning: 'יש ריצה פעילה',
+    confirmRun: 'להריץ את הבדיקות?', confirmRunBody: 'פרויקט: {p}<br>סביבה: {e} ({u})<br>דפים: {n}{login}', confirmRunLogin: '<br>התחברות אוטומטית עם: {c}',
+    nowRunning: 'רץ עכשיו', progress: 'הסתיימו {d} מתוך {t}', failedN: '{n} נכשלו', preparing: 'מכין…',
+    results: 'תוצאות', passed: 'עברו', failed: 'נכשלו', skipped: 'דולגו', duration: 'משך', clearFilter: 'ניקוי סינון', searchTests: '🔍 חיפוש…',
+    allStatuses: 'כל הסטטוסים', status: 'סטטוס', page: 'דף', address: 'כתובת', time: 'זמן', shownOf: 'מוצגות {a} מתוך {b}', testsN: '{n} בדיקות', noMatch: 'אין בדיקות שמתאימות לסינון',
+    st_passed: 'עבר', st_failed: 'נכשל', st_skipped: 'דולג', checksPassed: '{a}/{b} עברו',
+    liveLog: 'מה קורה בריצה', logEmpty: 'עוד לא הורצו בדיקות.',
+    whatChecked: 'מה בדקתי', whatExpected: 'מה ציפיתי לראות', whatActual: 'מה יצא בפועל', result: 'תוצאה', ok: '✅ עבר', notOk: '❌ לא עבר', notChecked: '⚠️ לא נבדק',
+    goalLabel: 'מה רציתי לראות:', whyLabel: 'למה נכשל:', goalPage: 'הדף "{n}" ({p}) נטען בזמן, בלי שגיאות ובלי קישורים שבורים', goalLogin: 'התחברות אוטומטית לאתר עם הפרטים מהכספת',
+    failChecks: '{a} מתוך {b} הבדיקות לא עברו. הפירוט בטבלה.', technical: 'פרטים טכניים (באנגלית)', screenshot: 'צילום מסך',
+    err_timeout: 'הדף לא נטען בזמן. האתר איטי או לא זמין.', err_dns: 'הכתובת לא קיימת או שאין חיבור לאינטרנט.', err_cert: 'בעיה בתעודת האבטחה (SSL) של האתר.', err_refused: 'השרת של האתר לא עונה.', err_net: 'בעיית רשת. כדאי לנסות שוב.', err_other: 'הבדיקה נעצרה בגלל שגיאה טכנית. הפירוט ב"פרטים טכניים".',
+    loginTest: 'התחברות לאתר',
+    c_loaded: 'הדף נטען', c_loadTime: 'זמן טעינה', c_stayedLoggedIn: 'נשארתי מחוברת', c_expectText: 'הטקסט "{p}" מופיע', c_absentText: 'הטקסט "{p}" לא מופיע',
+    c_jsErrors: 'שגיאות JavaScript', c_failedRequests: 'בקשות שנכשלו', c_brokenLinks: 'קישורים שבורים', c_loginForm: 'טופס התחברות', c_passwordField: 'שדה סיסמה',
+    c_loginSuccess: 'ההתחברות הצליחה', c_loginSuccessText: 'אחרי ההתחברות מופיע הטקסט', c_credential: 'פרטי התחברות בכספת', c_skippedNoLogin: 'לא נבדק כי ההתחברות לא הצליחה',
+    v_found: 'נמצא', v_missing: 'לא נמצא', v_loggedIn: 'מחוברת', v_stillLoginForm: 'עדיין בטופס ההתחברות', v_stayed: 'נשארתי בדף', v_present: 'מופיע', v_absent: 'לא מופיע', v_noResponse: 'אין תשובה', v_notLoggedIn: 'לא מחוברת',
+    projectName: 'שם הפרויקט', description: 'תיאור (לא חובה)', environments: 'סביבות', envHelp: 'למשל DEV, Staging, ייצור. לכל סביבה כתובת משלה, והתחברות אם צריך.',
+    addEnv: '+ סביבה', envName: 'שם הסביבה', baseUrl: 'כתובת האתר', loginMode: 'התחברות', loginNone: 'בלי התחברות', loginForm: 'התחברות עם שם משתמש וסיסמה',
+    loginUrl: 'כתובת דף ההתחברות', credentialFromVault: 'פרטי התחברות מהכספת', chooseCredential: 'בחרי…', noCredentials: 'אין עדיין פרטים בכספת', goVault: 'להוספה בכספת',
+    successText: 'טקסט שמופיע רק אחרי התחברות (לא חובה)', advanced: 'הגדרות מתקדמות (אם הזיהוי האוטומטי לא מצליח)', userSelector: 'Selector לשדה שם משתמש', passSelector: 'Selector לשדה סיסמה', submitSelector: 'Selector לכפתור כניסה',
+    pages: 'דפים לבדיקה', pagesHelp: 'הכתובת יחסית לכתובת הסביבה, למשל /about. כך אותם דפים נבדקים בכל סביבה.', addPage: '+ דף', pageName: 'שם הדף', pagePath: 'כתובת', expectTextL: 'טקסט שחייב להופיע (שורה לכל טקסט)', absentTextL: 'טקסט שאסור שיופיע',
+    checksOptions: 'מה לבדוק בכל דף', optLinks: 'קישורים שבורים (עד 20 בכל דף)', optJs: 'שגיאות JavaScript', optReq: 'בקשות שנכשלו (קוד 400 ומעלה)', optMaxLoad: 'זמן טעינה מקסימלי (שניות)', optViewport: 'מכשיר', desktop: 'מחשב', mobile: 'נייד',
+    save: 'שמירה', cancel: 'ביטול', deleteProject: 'מחיקת הפרויקט', remove: 'הסרה', edit: 'עריכה', delete: 'מחיקה', newProject: 'פרויקט חדש', editProject: 'עריכת פרויקט',
+    confirmDeleteProject: 'למחוק את הפרויקט "{n}"?', confirmDeleteBody: 'ההגדרות של הפרויקט יימחקו. היסטוריית הריצות נשארת.', saved: 'נשמר', deleted: 'נמחק',
+    envsN: '{n} סביבות', pagesN: '{n} דפים', withLogin: '🔐 עם התחברות',
+    vaultNote: '🔒 שם המשתמש והסיסמה מוצפנים (AES-256). הסיסמה לא מוצגת אף פעם, גם לא לך. משתמשים בה רק בזמן ריצה, ולא נכתבת ביומן.',
+    label: 'שם לזיהוי', siteUsername: 'שם משתמש באתר', sitePassword: 'סיסמה באתר', updated: 'עודכן', keepPassword: 'להשאיר ריק כדי לא לשנות את הסיסמה השמורה',
+    vaultAdd: 'הוספת פרטי התחברות', vaultEdit: 'עריכת פרטי התחברות', vaultEmpty: 'הכספת ריקה', confirmDeleteCred: 'למחוק את "{n}" מהכספת?',
+    when: 'מתי', successRate: 'אחוז הצלחה', historyEmpty: 'עדיין אין ריצות.',
+    changePassword: 'שינוי סיסמה', currentPassword: 'סיסמה נוכחית', newPassword: 'סיסמה חדשה (לפחות 8 תווים)', passwordChanged: 'הסיסמה שונתה',
+    users: 'משתמשים', role: 'הרשאה', created: 'נוצר', addUser: 'הוספת משתמש', initialPassword: 'סיסמה ראשונית', roleUser: 'משתמש', roleAdmin: 'מנהל', userAdded: 'המשתמש נוסף',
+    e_BAD_LOGIN: 'שם משתמש או סיסמה שגויים', e_TOO_MANY_ATTEMPTS: 'יותר מדי ניסיונות. נסי שוב בעוד 10 דקות.', e_PASSWORD_SHORT: 'הסיסמה צריכה להיות לפחות 8 תווים',
+    e_USERNAME_INVALID: 'שם משתמש: 3-60 תווים, אותיות באנגלית, מספרים או . _ @ -', e_USERNAME_TAKEN: 'שם המשתמש כבר קיים', e_PASSWORDS_DIFFER: 'הסיסמאות לא זהות',
+    e_URL_INVALID: 'כתובת לא תקינה (צריכה להתחיל ב-https://)', e_NAME_REQUIRED: 'חסר שם', e_LABEL_REQUIRED: 'חסר שם לזיהוי', e_PASSWORD_REQUIRED: 'חסרה סיסמה',
+    e_ENV_URL_REQUIRED: 'לכל סביבה צריך כתובת', e_CREDENTIAL_REQUIRED: 'לסביבה עם התחברות צריך לבחור פרטי התחברות מהכספת', e_CREDENTIAL_IN_USE: 'הפרטים בשימוש בפרויקט. קודם מחליפים אותם שם.',
+    e_RUN_ACTIVE: 'כבר יש ריצה פעילה', e_BAD_PASSWORD: 'הסיסמה הנוכחית שגויה', e_NOT_LOGGED_IN: 'צריך להתחבר מחדש', e_FORBIDDEN: 'אין הרשאה', e_NETWORK: 'השרת של AutoQA לא זמין. צריך להפעיל אותו (npm start).', e_SERVER_ERROR: 'משהו השתבש',
+  },
+  en: {
+    username: 'Username', password: 'Password', passwordAgain: 'Password again',
+    setupTitle: 'Welcome to AutoQA', setupSub: 'Create the first user. It will be the administrator.', setupBtn: 'Create user and sign in',
+    loginTitle: 'Sign in', loginSub: 'Automated testing for any website', loginBtn: 'Sign in',
+    lockNote: '🔒 Passwords are encrypted. The vault opens only with your password – nobody else can read it, not even from the system files.',
+    navRun: '▶ Run tests', navProjects: '📁 Projects', navVault: '🔐 Vault', navHistory: '🕘 History', navSettings: '⚙️ Settings', logout: 'Sign out',
+    runTitle: 'Run tests', noProjects: 'No projects yet. Start by setting up a website to test.', addProject: '+ New project',
+    project: 'Project', environment: 'Environment', pagesToCheck: 'Which pages to check?', selectAll: 'Select all', clearAll: 'Clear all',
+    showBrowser: 'Show the browser while running', stop: 'Stop', runBtn: '▶ Run', whyNoPages: 'Select at least one page', whyRunning: 'A run is in progress',
+    confirmRun: 'Run the tests?', confirmRunBody: 'Project: {p}<br>Environment: {e} ({u})<br>Pages: {n}{login}', confirmRunLogin: '<br>Automatic sign-in with: {c}',
+    nowRunning: 'Running now', progress: '{d} of {t} done', failedN: '{n} failed', preparing: 'Preparing…',
+    results: 'Results', passed: 'Passed', failed: 'Failed', skipped: 'Skipped', duration: 'Duration', clearFilter: 'Clear filter', searchTests: '🔍 Search…',
+    allStatuses: 'All statuses', status: 'Status', page: 'Page', address: 'Address', time: 'Time', shownOf: 'Showing {a} of {b}', testsN: '{n} tests', noMatch: 'No tests match the filter',
+    st_passed: 'Passed', st_failed: 'Failed', st_skipped: 'Skipped', checksPassed: '{a}/{b} passed',
+    liveLog: 'Live log', logEmpty: 'No tests have run yet.',
+    whatChecked: 'What was checked', whatExpected: 'Expected', whatActual: 'Actual', result: 'Result', ok: '✅ Pass', notOk: '❌ Fail', notChecked: '⚠️ Not checked',
+    goalLabel: 'Goal:', whyLabel: 'Why it failed:', goalPage: 'The page "{n}" ({p}) loads in time, without errors or broken links', goalLogin: 'Automatic sign-in to the site with the vault credentials',
+    failChecks: '{a} of {b} checks failed. See the table.', technical: 'Technical details', screenshot: 'Screenshot',
+    err_timeout: 'The page did not load in time. The site is slow or unavailable.', err_dns: 'The address does not exist, or there is no internet connection.', err_cert: 'The site\'s security certificate (SSL) has a problem.', err_refused: 'The site\'s server does not respond.', err_net: 'Network problem. Try again.', err_other: 'The test stopped on a technical error. See "Technical details".',
+    loginTest: 'Sign in to the site',
+    c_loaded: 'Page loaded', c_loadTime: 'Load time', c_stayedLoggedIn: 'Stayed signed in', c_expectText: 'Text "{p}" is shown', c_absentText: 'Text "{p}" is not shown',
+    c_jsErrors: 'JavaScript errors', c_failedRequests: 'Failed requests', c_brokenLinks: 'Broken links', c_loginForm: 'Sign-in form', c_passwordField: 'Password field',
+    c_loginSuccess: 'Sign-in succeeded', c_loginSuccessText: 'Text shown after sign-in', c_credential: 'Credentials in the vault', c_skippedNoLogin: 'Not checked because sign-in failed',
+    v_found: 'Found', v_missing: 'Not found', v_loggedIn: 'Signed in', v_stillLoginForm: 'Still on the sign-in form', v_stayed: 'Stayed on the page', v_present: 'Shown', v_absent: 'Not shown', v_noResponse: 'No response', v_notLoggedIn: 'Not signed in',
+    projectName: 'Project name', description: 'Description (optional)', environments: 'Environments', envHelp: 'For example DEV, Staging, Production. Each environment has its own address, and sign-in if needed.',
+    addEnv: '+ Environment', envName: 'Environment name', baseUrl: 'Site address', loginMode: 'Sign-in', loginNone: 'No sign-in', loginForm: 'Username and password',
+    loginUrl: 'Sign-in page address', credentialFromVault: 'Credentials from the vault', chooseCredential: 'Choose…', noCredentials: 'No credentials in the vault yet', goVault: 'Add in the vault',
+    successText: 'Text shown only after sign-in (optional)', advanced: 'Advanced (if automatic detection fails)', userSelector: 'Username field selector', passSelector: 'Password field selector', submitSelector: 'Sign-in button selector',
+    pages: 'Pages to check', pagesHelp: 'The address is relative to the environment address, e.g. /about. The same pages are checked in every environment.', addPage: '+ Page', pageName: 'Page name', pagePath: 'Address', expectTextL: 'Text that must be shown (one per line)', absentTextL: 'Text that must not be shown',
+    checksOptions: 'What to check on each page', optLinks: 'Broken links (up to 20 per page)', optJs: 'JavaScript errors', optReq: 'Failed requests (status 400+)', optMaxLoad: 'Max load time (seconds)', optViewport: 'Device', desktop: 'Desktop', mobile: 'Mobile',
+    save: 'Save', cancel: 'Cancel', deleteProject: 'Delete project', remove: 'Remove', edit: 'Edit', delete: 'Delete', newProject: 'New project', editProject: 'Edit project',
+    confirmDeleteProject: 'Delete the project "{n}"?', confirmDeleteBody: 'The project settings will be deleted. Run history is kept.', saved: 'Saved', deleted: 'Deleted',
+    envsN: '{n} environments', pagesN: '{n} pages', withLogin: '🔐 with sign-in',
+    vaultNote: '🔒 Usernames and passwords are encrypted (AES-256). A password is never shown, not even to you. It is used only during a run and is never written to the log.',
+    label: 'Label', siteUsername: 'Site username', sitePassword: 'Site password', updated: 'Updated', keepPassword: 'Leave empty to keep the saved password',
+    vaultAdd: 'Add credentials', vaultEdit: 'Edit credentials', vaultEmpty: 'The vault is empty', confirmDeleteCred: 'Delete "{n}" from the vault?',
+    when: 'When', successRate: 'Success rate', historyEmpty: 'No runs yet.',
+    changePassword: 'Change password', currentPassword: 'Current password', newPassword: 'New password (at least 8 characters)', passwordChanged: 'Password changed',
+    users: 'Users', role: 'Role', created: 'Created', addUser: 'Add user', initialPassword: 'Initial password', roleUser: 'User', roleAdmin: 'Admin', userAdded: 'User added',
+    e_BAD_LOGIN: 'Wrong username or password', e_TOO_MANY_ATTEMPTS: 'Too many attempts. Try again in 10 minutes.', e_PASSWORD_SHORT: 'The password must be at least 8 characters',
+    e_USERNAME_INVALID: 'Username: 3-60 characters – letters, digits or . _ @ -', e_USERNAME_TAKEN: 'This username already exists', e_PASSWORDS_DIFFER: 'The passwords do not match',
+    e_URL_INVALID: 'Invalid address (must start with https://)', e_NAME_REQUIRED: 'Name is missing', e_LABEL_REQUIRED: 'Label is missing', e_PASSWORD_REQUIRED: 'Password is missing',
+    e_ENV_URL_REQUIRED: 'Every environment needs an address', e_CREDENTIAL_REQUIRED: 'An environment with sign-in needs credentials from the vault', e_CREDENTIAL_IN_USE: 'These credentials are used by a project. Replace them there first.',
+    e_RUN_ACTIVE: 'A run is already in progress', e_BAD_PASSWORD: 'The current password is wrong', e_NOT_LOGGED_IN: 'Please sign in again', e_FORBIDDEN: 'Not allowed', e_NETWORK: 'The AutoQA server is not available. Start it (npm start).', e_SERVER_ERROR: 'Something went wrong',
+  },
+};
+let lang = (() => { try { return localStorage.getItem('aq-lang') || 'he'; } catch { return 'he'; } })();
+const t = (k, p = {}) => String(T[lang][k] ?? T.he[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => p[x] ?? '');
+const tv = (v) => typeof v === 'string' && v.startsWith('@') ? t('v_' + v.slice(1)) : String(v ?? '');
+
+/* ================= helpers ================= */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const fmt = (ms) => { const s = Math.round((ms || 0) / 1000); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`; };
+const fmtDate = (d) => new Date(d).toLocaleString(lang === 'he' ? 'he-IL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
+function toast(msg, ms = 2600) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); }
+async function api(url, body) {
+  let r;
+  try { r = await fetch(url, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-AutoQA': '1' }, body: JSON.stringify(body) }); }
+  catch { throw new Error(t('e_NETWORK')); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.error === 'NOT_LOGGED_IN') { showAuth(); }
+  if (!r.ok) throw new Error(t('e_' + (j.error || 'SERVER_ERROR')));
+  return j;
+}
+function confirmBox(title, html, okText) {
+  return new Promise((resolve) => {
+    $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#mOk').textContent = okText || t('save');
+    $('#modal').classList.add('on');
+    const done = (v) => { $('#modal').classList.remove('on'); resolve(v); };
+    $('#mOk').onclick = () => done(true); $('#mCancel').onclick = () => done(false);
+  });
+}
+const segSet = (sel, key, val) => $$(`${sel} button`).forEach(b => b.classList.toggle('on', b.dataset[key] === val));
+
+/* ================= language ================= */
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+  $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  $('#fText').placeholder = t('searchTests');
+  $('#fStatus').innerHTML = ['', 'failed', 'passed', 'skipped'].map(s => `<option value="${s}">${s ? t('st_' + s) : t('allStatuses')}</option>`).join('');
+  segSet('.langseg', 'lang', lang);
+  if (me) { renderAll(); }
+  else renderAuthTexts();
+}
+$$('.langseg button').forEach(b => b.onclick = async () => {
+  lang = b.dataset.lang; try { localStorage.setItem('aq-lang', lang); } catch {}
+  if (me) api('/api/me/lang', { lang }).catch(() => {});
+  applyLang();
+});
+
+/* ================= auth ================= */
+let me = null, setupMode = false;
+function renderAuthTexts() {
+  $('#authTitle').textContent = t(setupMode ? 'setupTitle' : 'loginTitle');
+  $('#authSub').textContent = t(setupMode ? 'setupSub' : 'loginSub');
+  $('#authBtn').textContent = t(setupMode ? 'setupBtn' : 'loginBtn');
+  $('#aPass2Row').hidden = !setupMode;
+  $('#aPass').autocomplete = setupMode ? 'new-password' : 'current-password';
+}
+function showAuth() { me = null; $('#appView').hidden = true; $('#authView').hidden = false; renderAuthTexts(); $('#aUser').focus(); }
+$('#authForm').onsubmit = async (e) => {
+  e.preventDefault();
+  $('#authErr').innerHTML = '';
+  const username = $('#aUser').value.trim(), password = $('#aPass').value;
+  if (setupMode && password !== $('#aPass2').value) { $('#authErr').innerHTML = `<div class="alert bad">${esc(t('e_PASSWORDS_DIFFER'))}</div>`; return; }
+  $('#authBtn').disabled = true;
+  try {
+    const r = await api(setupMode ? '/api/setup' : '/api/login', { username, password });
+    $('#aPass').value = ''; $('#aPass2').value = '';
+    enterApp(r.user);
+  } catch (err) { $('#authErr').innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; }
+  finally { $('#authBtn').disabled = false; }
+};
+$('#logout').onclick = async () => { await api('/api/logout', {}).catch(() => {}); es?.close(); setupMode = false; showAuth(); };
+
+function enterApp(user) {
+  me = user;
+  if (user.lang && user.lang !== lang) { lang = user.lang; try { localStorage.setItem('aq-lang', lang); } catch {} }
+  $('#authView').hidden = true; $('#appView').hidden = false;
+  $('#whoami').textContent = user.username;
+  $('#usersCard').hidden = user.role !== 'admin';
+  connectStream();
+  applyLang();
+  loadAll().then(() => show(projects.length ? 'run' : 'projects'));
+}
+
+/* ================= navigation ================= */
+let view = 'run';
+function show(v) {
+  view = v;
+  $$('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  if (v === 'history') loadHistory();
+  if (v === 'settings' && me.role === 'admin') loadUsers();
+}
+$$('#nav button').forEach(b => b.onclick = () => show(b.dataset.view));
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g) { show(g.dataset.goto); if (g.dataset.goto === 'projects') openProject(null); } });
+
+/* ================= data ================= */
+let projects = [], vault = [];
+async function loadAll() {
+  [projects, vault] = await Promise.all([api('/api/projects'), api('/api/vault')]);
+  renderAll();
+}
+function renderAll() { renderRunSetup(); renderProjects(); renderVault(); if (lastResult) renderResult(); renderLogEmpty(); }
+
+/* ================= run ================= */
+let running = false, runInfo = null;
+const sel = { project: null, env: null, pages: new Set() };
+function renderRunSetup() {
+  $('#runEmpty').hidden = projects.length > 0; $('#runForm').hidden = !projects.length;
+  if (!projects.length) return;
+  try { sel.project = sel.project || localStorage.getItem('aq-project'); } catch {}
+  if (!projects.some(p => p.id === sel.project)) { sel.project = projects[0].id; sel.pages = new Set(projects[0].pages.map(x => x.id)); }
+  const p = projects.find(x => x.id === sel.project);
+  $('#rProject').innerHTML = projects.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  $('#rProject').value = p.id;
+  if (!p.envs.some(e => e.id === sel.env)) sel.env = p.envs[0].id;
+  $('#rEnv').innerHTML = p.envs.map(e => `<button type="button" data-env="${e.id}">${esc(e.name)}</button>`).join('');
+  segSet('#rEnv', 'env', sel.env);
+  $$('#rEnv button').forEach(b => b.onclick = () => { sel.env = b.dataset.env; segSet('#rEnv', 'env', sel.env); });
+  sel.pages = new Set([...sel.pages].filter(id => p.pages.some(x => x.id === id)));
+  $('#rPages').innerHTML = p.pages.map(x => `<label class="chk"><input type="checkbox" value="${x.id}" ${sel.pages.has(x.id) ? 'checked' : ''}> ${esc(x.name)} <span class="notes" dir="ltr">${esc(x.path)}</span></label>`).join('');
+  $$('#rPages input').forEach(i => i.onchange = () => { i.checked ? sel.pages.add(i.value) : sel.pages.delete(i.value); updateRunBtn(); });
+  updateRunBtn(); lockRun();
+}
+$('#rProject').onchange = () => {
+  sel.project = $('#rProject').value; try { localStorage.setItem('aq-project', sel.project); } catch {}
+  sel.pages = new Set(projects.find(x => x.id === sel.project).pages.map(x => x.id)); sel.env = null; renderRunSetup();
+};
+$('#rAll').onclick = () => { sel.pages = new Set(projects.find(x => x.id === sel.project).pages.map(x => x.id)); renderRunSetup(); };
+$('#rNone').onclick = () => { sel.pages.clear(); renderRunSetup(); };
+function updateRunBtn() {
+  const why = running ? t('whyRunning') : !sel.pages.size ? t('whyNoPages') : '';
+  $('#rGo').disabled = !!why; $('#rWhy').textContent = why;
+}
+function lockRun() {
+  $$('#runForm input, #runForm select, #runForm button').forEach(el => { if (!['rStop', 'rGo'].includes(el.id)) el.disabled = running; });
+  $('#rStop').disabled = !running; updateRunBtn();
+}
+$('#rGo').onclick = async () => {
+  const p = projects.find(x => x.id === sel.project), e = p.envs.find(x => x.id === sel.env);
+  const cred = e.auth.mode === 'form' ? vault.find(v => v.id === e.auth.credentialId) : null;
+  const ok = await confirmBox(t('confirmRun'), `<p style="margin:0">${t('confirmRunBody', { p: esc(p.name), e: esc(e.name), u: `<bdi>${esc(e.baseUrl)}</bdi>`, n: sel.pages.size, login: cred ? t('confirmRunLogin', { c: esc(cred.label) }) : '' })}</p>`, t('runBtn'));
+  if (!ok) return;
+  $('#flog').innerHTML = '';
+  try { await api('/api/run', { projectId: p.id, envId: e.id, pageIds: [...sel.pages], headed: $('#rHeaded').checked }); }
+  catch (err) { toast(err.message); }
+};
+$('#rStop').onclick = () => api('/api/stop', {}).catch(() => {});
+
+function renderNowRun() {
+  $('#nowRun').hidden = !running || !runInfo;
+  if (!running || !runInfo) return;
+  const i = runInfo, pct = i.total ? Math.round(i.done / i.total * 100) : 0;
+  $('#nowRun').innerHTML = `<div><b>${t('nowRunning')}:</b> ${esc(i.project)} · ${esc(i.env)}</div>
+    <div class="notes">${i.total ? t('progress', { d: i.done, t: i.total }) : t('preparing')}${i.failed ? ` · <span style="color:var(--bad);font-weight:600">${t('failedN', { n: i.failed })}</span>` : ''} · ${fmt(Date.now() - i.started)}</div>
+    <div class="meter"><i style="width:${pct}%"></i></div>`;
+}
+setInterval(() => running && renderNowRun(), 1000);
+
+let es = null;
+function connectStream() {
+  es?.close();
+  es = new EventSource('/api/stream');
+  es.addEventListener('status', (e) => {
+    const s = JSON.parse(e.data);
+    const was = running; running = s.running; runInfo = s.info || runInfo;
+    lockRun(); renderNowRun();
+    if (was && !s.running) {
+      if (s.runId) loadResult(s.runId);
+      if (s.error) toast(s.error, 5000);
+    }
+  });
+  es.addEventListener('progress', (e) => { runInfo = JSON.parse(e.data); renderNowRun(); });
+  es.addEventListener('log', (e) => {
+    const line = JSON.parse(e.data), li = document.createElement('li');
+    li.textContent = line; li.className = line.startsWith('✓') ? 'p' : line.startsWith('✘') || line.startsWith('✖') ? 'f' : '';
+    const f = $('#flog'); if (f.dataset.empty) { f.innerHTML = ''; delete f.dataset.empty; }
+    f.appendChild(li); f.scrollTop = f.scrollHeight;
+  });
+}
+function renderLogEmpty() { const f = $('#flog'); if (!f.children.length || f.dataset.empty) { f.dataset.empty = '1'; f.innerHTML = `<li>${esc(t('logEmpty'))}</li>`; } }
+
+/* ================= results ================= */
+let lastResult = null, lastRunMeta = null;
+const openTests = new Set();
+let tSort = { key: '', dir: 1 };
+async function loadResult(id) {
+  try {
+    lastResult = await api('/api/run-result?id=' + encodeURIComponent(id));
+    lastRunMeta = (await api('/api/runs')).find(r => r.id === id) || null;
+    openTests.clear(); lastResult.tests.forEach(x => x.status === 'failed' && openTests.add(x.key));
+    renderResult(); show('run'); $('#resCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) { toast(err.message); }
+}
+const testTitle = (x) => x.title === '@login' ? t('loginTest') : x.title;
+function explain(x) {
+  const done = x.checks.filter(c => c.ok !== null), bad = done.filter(c => c.ok === false);
+  if (bad.length) return t('failChecks', { a: bad.length, b: done.length });
+  if (!x.error) return '';
+  const m = x.error;
+  if (/Timeout/i.test(m)) return t('err_timeout');
+  if (/ERR_NAME_NOT_RESOLVED|ENOTFOUND/.test(m)) return t('err_dns');
+  if (/ERR_CERT|SSL|certificate/i.test(m)) return t('err_cert');
+  if (/ERR_CONNECTION_REFUSED|ECONNREFUSED/.test(m)) return t('err_refused');
+  if (/net::ERR_/.test(m)) return t('err_net');
+  return t('err_other');
+}
+function checksTable(x) {
+  if (!x.checks.length) return '';
+  const res = (c) => c.ok === true ? t('ok') : c.ok === false ? t('notOk') : t('notChecked');
+  return `<table class="checks"><thead><tr><th>${t('whatChecked')}</th><th>${t('whatExpected')}</th><th>${t('whatActual')}</th><th style="width:100px">${t('result')}</th></tr></thead><tbody>${
+    x.checks.map(c => `<tr class="${c.ok === false ? 'no' : c.ok === null ? 'info' : ''}"><td>${esc(t('c_' + c.k, { p: c.p }))}</td><td><bdi>${esc(tv(c.expected))}</bdi></td><td><bdi>${esc(tv(c.actual))}</bdi></td><td>${res(c)}</td></tr>`).join('')}</tbody></table>`;
+}
+function details(x) {
+  const goal = x.kind === 'login' ? t('goalLogin') : t('goalPage', { n: x.title, p: x.path });
+  const why = x.status === 'failed' ? explain(x) : '';
+  const shot = x.shot ? `/api/shot?run=${encodeURIComponent(lastResult.runId)}&f=${encodeURIComponent(x.shot)}` : '';
+  return `<p class="goal"><b>${t('goalLabel')}</b> ${esc(goal)}</p>
+    ${why ? `<p class="why"><b>${t('whyLabel')}</b> ${esc(why)}</p>` : ''}
+    ${checksTable(x)}
+    ${x.url ? `<p class="notes" style="margin:0 0 8px"><a href="${esc(x.url)}" target="_blank" rel="noopener" dir="ltr">${esc(x.url)} ↗</a></p>` : ''}
+    ${shot ? `<a href="${shot}" target="_blank"><img class="shot" src="${shot}" alt="${esc(t('screenshot'))}" loading="lazy"></a>` : ''}
+    ${x.error ? `<details style="margin-top:8px"><summary class="notes" style="cursor:pointer">${t('technical')}</summary><pre dir="ltr" style="white-space:pre-wrap;font-size:12px">${esc(x.error)}</pre></details>` : ''}`;
+}
+const ORDER = { failed: 0, skipped: 1, passed: 2 };
+function filtered() {
+  const q = $('#fText').value.trim().toLowerCase(), st = $('#fStatus').value;
+  const rows = lastResult.tests.map((x, i) => ({ x, i })).filter(({ x }) => (!st || x.status === st) && (!q || [testTitle(x), x.path, x.url].join(' ').toLowerCase().includes(q)));
+  if (!tSort.key) return rows;
+  const val = ({ x }) => ({ status: ORDER[x.status], title: testTitle(x), path: x.path, duration: x.duration }[tSort.key]);
+  return rows.sort((a, b) => { const p = val(a), q2 = val(b); return (typeof p === 'number' ? p - q2 : String(p).localeCompare(String(q2), lang)) * tSort.dir; });
+}
+function renderResult() {
+  const r = lastResult; if (!r) return;
+  $('#resCard').hidden = false;
+  $('#resMeta').textContent = `· ${r.project.name} · ${r.env.name}${lastRunMeta ? ' · ' + fmtDate(lastRunMeta.at) : ''}`;
+  $('#kPassed').textContent = r.passed; $('#kFailed').textContent = r.failed; $('#kSkipped').textContent = r.skipped;
+  $('#kDur').textContent = lastRunMeta ? fmt(lastRunMeta.duration) : '–';
+  $$('[data-kstatus]').forEach(k => k.classList.toggle('on', k.dataset.kstatus === $('#fStatus').value));
+  $$('#tHead th[data-sort]').forEach(th => { const on = th.dataset.sort === tSort.key; th.classList.toggle('sorted', on); th.textContent = t(th.dataset.t) + (on ? (tSort.dir > 0 ? ' ▲' : ' ▼') : ''); });
+  const rows = filtered();
+  $('#fCount').textContent = rows.length === r.tests.length ? t('testsN', { n: rows.length }) : t('shownOf', { a: rows.length, b: r.tests.length });
+  $('#tests').innerHTML = rows.length ? rows.map(({ x, i }) => {
+    const open = openTests.has(x.key), done = x.checks.filter(c => c.ok !== null), bad = done.filter(c => c.ok === false).length;
+    return `<tr class="trow" data-i="${i}"><td><span class="pill ${x.status}">${t('st_' + x.status)}</span></td><td>${esc(testTitle(x))}</td><td class="notes" dir="ltr" style="text-align:start">${esc(x.path)}</td><td>${fmt(x.duration)}</td>
+      <td><span class="notes">${done.length ? t('checksPassed', { a: done.length - bad, b: done.length }) : ''} ${open ? '▴' : '▾'}</span></td></tr>
+      ${open ? `<tr class="tdet"><td colspan="5">${details(x)}</td></tr>` : ''}`;
+  }).join('') : `<tr><td colspan="5" class="notes">${t('noMatch')}</td></tr>`;
+}
+$('#tests').addEventListener('click', (e) => {
+  if (e.target.closest('a, button, details')) return;
+  const tr = e.target.closest('tr.trow'); if (!tr) return;
+  const k = lastResult.tests[+tr.dataset.i].key; openTests.has(k) ? openTests.delete(k) : openTests.add(k); renderResult();
+});
+$('#tHead').addEventListener('click', (e) => {
+  const th = e.target.closest('th[data-sort]'); if (!th) return;
+  tSort = tSort.key === th.dataset.sort ? { key: th.dataset.sort, dir: -tSort.dir } : { key: th.dataset.sort, dir: 1 }; renderResult();
+});
+$$('[data-kstatus]').forEach(k => k.onclick = () => { $('#fStatus').value = $('#fStatus').value === k.dataset.kstatus ? '' : k.dataset.kstatus; renderResult(); });
+$('#fText').oninput = () => lastResult && renderResult();
+$('#fStatus').onchange = () => lastResult && renderResult();
+$('#fClear').onclick = () => { $('#fText').value = ''; $('#fStatus').value = ''; tSort = { key: '', dir: 1 }; renderResult(); };
+
+/* ================= projects ================= */
+let editing = null;
+function renderProjects() {
+  $('#pCards').innerHTML = projects.length ? projects.map(p => `<div class="pcard" data-pid="${p.id}"><b>${esc(p.name)}</b>
+    ${p.description ? `<div class="notes">${esc(p.description)}</div>` : ''}
+    <div class="row" style="gap:6px;margin-top:8px">${p.envs.map(e => `<span class="tag">${esc(e.name)}</span>`).join('')}${p.envs.some(e => e.auth.mode === 'form') ? `<span class="notes">${t('withLogin')}</span>` : ''}</div>
+    <div class="notes" style="margin-top:6px">${t('pagesN', { n: p.pages.length })}</div></div>`).join('')
+    : `<div class="empty">${t('noProjects')}</div>`;
+  $$('#pCards .pcard').forEach(c => c.onclick = () => openProject(projects.find(p => p.id === c.dataset.pid)));
+  if (editing) renderEditor();
+}
+$('#pNew').onclick = () => openProject(null);
+function openProject(p) {
+  editing = p ? JSON.parse(JSON.stringify(p)) : {
+    name: '', description: '', envs: [{ name: 'DEV', baseUrl: '', auth: { mode: 'none' } }, { name: lang === 'he' ? 'ייצור' : 'Production', baseUrl: '', auth: { mode: 'none' } }],
+    pages: [{ name: lang === 'he' ? 'דף הבית' : 'Home', path: '/', expectText: [], absentText: [] }],
+    options: { brokenLinks: true, jsErrors: true, failedRequests: true, maxLoadSec: 10, viewport: 'desktop' },
+  };
+  $('#projList').hidden = true; $('#projEdit').hidden = false;
+  renderEditor(); $('#peName').focus();
+}
+function closeEditor() { editing = null; $('#projEdit').hidden = true; $('#projList').hidden = false; }
+function credOptions(selected) {
+  if (!vault.length) return `<option value="">${t('noCredentials')}</option>`;
+  return `<option value="">${t('chooseCredential')}</option>` + vault.map(v => `<option value="${v.id}" ${v.id === selected ? 'selected' : ''}>${esc(v.label)} (${esc(v.username)})</option>`).join('');
+}
+function renderEditor() {
+  const p = editing;
+  $('#peTitle').textContent = p.id ? t('editProject') : t('newProject');
+  $('#peDelete').hidden = !p.id;
+  $('#peName').value = p.name; $('#peDesc').value = p.description || '';
+  $('#peEnvs').innerHTML = p.envs.map((e, i) => {
+    const a = e.auth || { mode: 'none' };
+    return `<div class="item" data-env="${i}">
+      <h4><span class="tag">${i + 1}</span><span class="spacer"></span>${p.envs.length > 1 ? `<button type="button" class="btn mini danger" data-del-env="${i}">${t('remove')}</button>` : ''}</h4>
+      <div class="grid">
+        <div><label>${t('envName')}</label><input data-f="name" value="${esc(e.name)}"></div>
+        <div style="grid-column:span 2"><label>${t('baseUrl')}</label><input data-f="baseUrl" dir="ltr" placeholder="https://" value="${esc(e.baseUrl)}"></div>
+        <div><label>${t('loginMode')}</label><select data-f="mode"><option value="none">${t('loginNone')}</option><option value="form" ${a.mode === 'form' ? 'selected' : ''}>${t('loginForm')}</option></select></div>
+      </div>
+      <div class="grid" style="margin-top:10px" ${a.mode === 'form' ? '' : 'hidden'} data-login>
+        <div><label>${t('loginUrl')}</label><input data-f="loginUrl" dir="ltr" placeholder="https://" value="${esc(a.loginUrl || '')}"></div>
+        <div><label>${t('credentialFromVault')}</label><select data-f="credentialId">${credOptions(a.credentialId)}</select>${vault.length ? '' : ` <button type="button" class="btn mini ghost" data-goto="vault" style="margin-top:6px">${t('goVault')}</button>`}</div>
+        <div><label>${t('successText')}</label><input data-f="successText" value="${esc(a.successText || '')}"></div>
+        <details style="grid-column:1/-1"><summary class="notes" style="cursor:pointer">${t('advanced')}</summary>
+          <div class="grid" style="margin-top:8px">
+            <div><label>${t('userSelector')}</label><input data-f="userSelector" dir="ltr" value="${esc(a.userSelector || '')}"></div>
+            <div><label>${t('passSelector')}</label><input data-f="passSelector" dir="ltr" value="${esc(a.passSelector || '')}"></div>
+            <div><label>${t('submitSelector')}</label><input data-f="submitSelector" dir="ltr" value="${esc(a.submitSelector || '')}"></div>
+          </div></details>
+      </div></div>`;
+  }).join('');
+  $('#pePages').innerHTML = p.pages.map((x, i) => `<div class="item" data-page="${i}">
+      <div class="grid">
+        <div><label>${t('pageName')}</label><input data-f="name" value="${esc(x.name)}"></div>
+        <div><label>${t('pagePath')}</label><input data-f="path" dir="ltr" placeholder="/" value="${esc(x.path)}"></div>
+        <div><label>${t('expectTextL')}</label><textarea data-f="expectText">${esc((x.expectText || []).join('\n'))}</textarea></div>
+        <div><label>${t('absentTextL')}</label><textarea data-f="absentText">${esc((x.absentText || []).join('\n'))}</textarea></div>
+      </div>
+      ${p.pages.length > 1 ? `<button type="button" class="btn mini danger" data-del-page="${i}" style="margin-top:8px">${t('remove')}</button>` : ''}</div>`).join('');
+  const o = p.options;
+  $('#oLinks').checked = o.brokenLinks; $('#oJs').checked = o.jsErrors; $('#oReq').checked = o.failedRequests; $('#oLoad').value = o.maxLoadSec; $('#oView').value = o.viewport;
+}
+// Keeps what was typed when the editor re-renders (adding/removing rows, switching language).
+function readEditor() {
+  const p = editing;
+  p.name = $('#peName').value; p.description = $('#peDesc').value;
+  $$('#peEnvs [data-env]').forEach(el => {
+    const e = p.envs[+el.dataset.env], v = (f) => $(`[data-f="${f}"]`, el).value;
+    e.name = v('name'); e.baseUrl = v('baseUrl');
+    e.auth = { mode: v('mode'), loginUrl: v('loginUrl'), credentialId: v('credentialId'), successText: v('successText'), userSelector: v('userSelector'), passSelector: v('passSelector'), submitSelector: v('submitSelector') };
+  });
+  $$('#pePages [data-page]').forEach(el => {
+    const x = p.pages[+el.dataset.page], v = (f) => $(`[data-f="${f}"]`, el).value;
+    x.name = v('name'); x.path = v('path');
+    x.expectText = v('expectText').split('\n').map(s => s.trim()).filter(Boolean);
+    x.absentText = v('absentText').split('\n').map(s => s.trim()).filter(Boolean);
+  });
+  p.options = { brokenLinks: $('#oLinks').checked, jsErrors: $('#oJs').checked, failedRequests: $('#oReq').checked, maxLoadSec: Number($('#oLoad').value) || 10, viewport: $('#oView').value };
+}
+$('#peEnvs').addEventListener('change', (e) => { if (e.target.dataset.f === 'mode') { const box = $('[data-login]', e.target.closest('[data-env]')); box.hidden = e.target.value !== 'form'; } });
+$('#peEnvs').addEventListener('click', (e) => { const b = e.target.closest('[data-del-env]'); if (b) { readEditor(); editing.envs.splice(+b.dataset.delEnv, 1); renderEditor(); } });
+$('#pePages').addEventListener('click', (e) => { const b = e.target.closest('[data-del-page]'); if (b) { readEditor(); editing.pages.splice(+b.dataset.delPage, 1); renderEditor(); } });
+$('#peAddEnv').onclick = () => { readEditor(); editing.envs.push({ name: '', baseUrl: '', auth: { mode: 'none' } }); renderEditor(); };
+$('#peAddPage').onclick = () => { readEditor(); editing.pages.push({ name: '', path: '/', expectText: [], absentText: [] }); renderEditor(); };
+$('#peCancel').onclick = closeEditor;
+$('#peForm').onsubmit = async (e) => {
+  e.preventDefault(); readEditor();
+  try {
+    const r = await api('/api/projects', editing);
+    projects = await api('/api/projects'); sel.project = r.id;
+    closeEditor(); renderAll(); toast(t('saved'));
+  } catch (err) { toast(err.message, 4500); }
+};
+$('#peDelete').onclick = async () => {
+  if (!(await confirmBox(t('confirmDeleteProject', { n: editing.name }), `<p class="notes" style="margin:0">${t('confirmDeleteBody')}</p>`, t('delete')))) return;
+  await api('/api/projects/delete', { id: editing.id }); projects = await api('/api/projects'); closeEditor(); renderAll(); toast(t('deleted'));
+};
+
+/* ================= vault ================= */
+let vEditing = null;
+function renderVault() {
+  $('#vRows').innerHTML = vault.length ? vault.map(v => `<tr><td>${esc(v.label)}</td><td dir="ltr" style="text-align:start">${esc(v.username)}</td><td>••••••••</td><td class="notes">${fmtDate(v.updatedAt)}</td>
+    <td><button class="btn mini ghost" data-vedit="${v.id}">${t('edit')}</button> <button class="btn mini danger" data-vdel="${v.id}">${t('delete')}</button></td></tr>`).join('')
+    : `<tr><td colspan="5" class="notes">${t('vaultEmpty')}</td></tr>`;
+  $('#vfTitle').textContent = vEditing ? t('vaultEdit') : t('vaultAdd');
+  $('#vPassHint').hidden = !vEditing; $('#vCancel').hidden = !vEditing;
+}
+$('#vRows').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-vedit]'), del = e.target.closest('[data-vdel]');
+  if (ed) { vEditing = vault.find(v => v.id === ed.dataset.vedit); $('#vLabel').value = vEditing.label; $('#vUser').value = vEditing.username; $('#vPass').value = ''; renderVault(); $('#vLabel').focus(); }
+  if (del) {
+    const v = vault.find(x => x.id === del.dataset.vdel);
+    if (!(await confirmBox(t('confirmDeleteCred', { n: v.label }), '', t('delete')))) return;
+    try { await api('/api/vault/delete', { id: v.id }); vault = await api('/api/vault'); renderAll(); toast(t('deleted')); } catch (err) { toast(err.message, 4500); }
+  }
+});
+$('#vShow').onclick = () => { const i = $('#vPass'); i.type = i.type === 'password' ? 'text' : 'password'; };
+$('#vCancel').onclick = () => { vEditing = null; $('#vForm').reset(); renderVault(); };
+$('#vForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/vault', { id: vEditing?.id, label: $('#vLabel').value, username: $('#vUser').value, password: $('#vPass').value });
+    vault = await api('/api/vault'); vEditing = null; $('#vForm').reset(); $('#vPass').type = 'password'; renderAll(); toast(t('saved'));
+  } catch (err) { toast(err.message, 4500); }
+};
+
+/* ================= history ================= */
+async function loadHistory() {
+  const h = await api('/api/runs').catch(() => []);
+  $('#hRows').innerHTML = h.length ? h.map(r => {
+    const total = r.passed + r.failed, pct = total ? Math.round(r.passed / total * 100) : 0;
+    return `<tr class="trow" data-run="${esc(r.id)}"><td>${fmtDate(r.at)}</td><td>${esc(r.projectName)}</td><td><span class="tag">${esc(r.envName)}</span></td>
+      <td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="meter" style="flex:1;margin:0"><i style="width:${pct}%;background:${r.failed ? 'var(--bad)' : 'var(--ok)'}"></i></div><span>${pct}%</span></div></td>
+      <td>${r.passed}/${total}</td><td>${fmt(r.duration)}</td></tr>`;
+  }).join('') : `<tr><td colspan="6" class="notes">${t('historyEmpty')}</td></tr>`;
+}
+$('#hRows').addEventListener('click', (e) => { const tr = e.target.closest('[data-run]'); if (tr) loadResult(tr.dataset.run); });
+
+/* ================= settings ================= */
+$('#pwForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try { await api('/api/me/password', { current: $('#pwCur').value, next: $('#pwNew').value }); $('#pwForm').reset(); toast(t('passwordChanged')); }
+  catch (err) { toast(err.message, 4500); }
+};
+async function loadUsers() {
+  const u = await api('/api/users').catch(() => []);
+  $('#uRows').innerHTML = u.map(x => `<tr><td dir="ltr" style="text-align:start">${esc(x.username)}</td><td>${t(x.role === 'admin' ? 'roleAdmin' : 'roleUser')}</td><td class="notes">${fmtDate(x.createdAt)}</td></tr>`).join('');
+}
+$('#uForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try { await api('/api/users', { username: $('#uName').value, password: $('#uPass').value, role: $('#uRole').value }); $('#uForm').reset(); loadUsers(); toast(t('userAdded')); }
+  catch (err) { toast(err.message, 4500); }
+};
+
+/* ================= start ================= */
+(async () => {
+  applyLang();
+  try {
+    const s = await api('/api/state');
+    if (s.user) return enterApp(s.user);
+    setupMode = s.setup; showAuth();
+  } catch (err) { setupMode = false; showAuth(); $('#authErr').innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; }
+})();
+</script>
+</body>
+</html>

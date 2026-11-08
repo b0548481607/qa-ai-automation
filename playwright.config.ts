@@ -1,0 +1,47 @@
+import { defineConfig, devices } from '@playwright/test';
+import fs from 'fs';
+import { currentEnv } from './config/environments';
+
+const env = currentEnv();
+const storageState = fs.existsSync(env.storageState) ? env.storageState : undefined;
+
+export default defineConfig({
+  testDir: './tests',
+  // Long, for slow DEV environments.
+  timeout: 300_000,
+  expect: { timeout: 15_000 },
+  fullyParallel: false,
+  workers: process.env.CI ? 2 : 3,
+  retries: process.env.CI ? 1 : 0,
+  // Listing the tests (--list) only prints them: it must not overwrite the results of the last run.
+  reporter: process.argv.includes('--list')
+    ? [['list']]
+    : [
+        ['list'],
+        ['html', { outputFolder: 'reports/html', open: 'never' }],
+        ['json', { outputFile: 'reports/results.json' }],
+      ],
+  outputDir: 'reports/artifacts',
+  use: {
+    ...devices['Desktop Chrome'],
+    // Installed Google Chrome (the corporate network blocks downloading Playwright's Chromium).
+    // Set PW_CHANNEL=chromium to use Playwright's bundled browser instead.
+    channel: process.env.PW_CHANNEL === 'chromium' ? undefined : process.env.PW_CHANNEL || 'chrome',
+    viewport: { width: 1440, height: 900 },
+    locale: 'en-GB',
+    storageState,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    // Video needs Playwright's ffmpeg, which the corporate antivirus blocks. Set PW_VIDEO=on to record.
+    video: process.env.PW_VIDEO === 'on' ? 'retain-on-failure' : 'off',
+    actionTimeout: 20_000,
+    navigationTimeout: 60_000,
+  },
+  projects: [
+    { name: 'site', testDir: './tests/site' },
+    { name: 'dashboard', testDir: './tests/dashboard' },
+    // Runs out of the box against a public practice site (no login, no settings).
+    { name: 'demo', testDir: './tests/demo', use: { storageState: undefined } },
+  ],
+  metadata: { environment: env.label, site: env.siteUrl, dashboard: env.dashboardUrl },
+});

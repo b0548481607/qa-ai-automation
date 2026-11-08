@@ -1,0 +1,62 @@
+{
+  "org": "your-org",
+  "project": "Your Project",
+  "assignedIdentities": [
+    "Your Name <you@example.com>"
+  ],
+  "myEmails": [
+    "you@example.com"
+  ],
+  "manager": {
+    "name": "ראש הצוות",
+    "email": "lead@example.com"
+  },
+  "excludeAssignees": [],
+  "tags": {
+    "devOk": "תקין ב DEV",
+    "prod": "prod",
+    "automation": "אוטומציה",
+    "devOkAlso": []
+  },
+  "slack": {
+    "askFirst": [
+      "lead@example.com"
+    ],
+    "firstNames": {
+      "lead@example.com": "ראש הצוות",
+      "dev1@example.com": "מפתחת"
+    }
+  },
+  "areas": {
+    "site": "אתר",
+    "dashboard": "דשבורד",
+    "backoffice": "בק אופיס"
+  },
+  "envs": {
+    "dev": {
+      "label": "DEV",
+      "site": "https://site.example.dev/he",
+      "dashboard": "https://dashboard.example.dev/",
+      "backoffice": "https://backoffice.example.dev/"
+    },
+    "prod": {
+      "label": "ייצור",
+      "site": "https://site.example.com/he",
+      "dashboard": "https://dashboard.example.com/dashboard"
+    }
+  },
+  "folders": {
+    "daily": "reports/daily",
+    "team": "reports/team",
+    "monthly": "reports/team"
+  },
+  "workspaces": [
+    {
+      "key": "main",
+      "label": "Your Project",
+      "org": "your-org",
+      "project": "Your Project"
+    }
+  ],
+  "defaultWorkspace": "main"
+}

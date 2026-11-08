@@ -1,0 +1,31 @@
+{
+  "name": "qa-ai-automation",
+  "version": "1.0.0",
+  "description": "QA automation platform with AI: Playwright + TypeScript tests, a Hebrew run UI, agents, Azure DevOps and Slack integration",
+  "private": true,
+  "scripts": {
+    "ui": "node --use-system-ca runner/server.js",
+    "login:dev": "cross-env TEST_ENV=dev node scripts/login.js",
+    "login:prod": "cross-env TEST_ENV=prod node scripts/login.js",
+    "test:site:dev": "cross-env TEST_ENV=dev playwright test --project=site",
+    "test:site:prod": "cross-env TEST_ENV=prod playwright test --project=site",
+    "test:dashboard:dev": "cross-env TEST_ENV=dev playwright test --project=dashboard",
+    "test:dashboard:prod": "cross-env TEST_ENV=prod playwright test --project=dashboard",
+    "test:all:dev": "cross-env TEST_ENV=dev playwright test",
+    "test:all:prod": "cross-env TEST_ENV=prod playwright test",
+    "report": "playwright show-report reports/html",
+    "pw-ui": "playwright test --ui",
+    "typecheck": "tsc --noEmit",
+    "test:demo": "playwright test --project=demo",
+    "autoqa": "npm --prefix autoqa start"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.48.2",
+    "@types/node": "20.14.10",
+    "cross-env": "7.0.3",
+    "typescript": "5.5.4"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.4.0"
+  }
+}

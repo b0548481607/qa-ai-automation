@@ -1,0 +1,15 @@
+{
+  "name": "autoqa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AutoQA – automated website QA: projects, environments, encrypted credentials vault, test runs and reports",
+  "scripts": {
+    "start": "node --use-system-ca server/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "playwright-core": "^1.48.2"
+  }
+}
