@@ -1,0 +1,3 @@
+{
+  "demo": { "he": "דוגמה", "en": "Demo", "desc": "שלוש בדיקות על אפליקציית המשימות לדוגמה של Playwright", "descEn": "Three tests on Playwright's sample to-do app" }
+}

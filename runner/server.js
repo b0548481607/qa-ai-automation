@@ -77,7 +77,8 @@ function refreshScopes(dir = 'tests') {
     for (const e of fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
       const f = path.join(dir, e.name);
       if (e.isDirectory()) walk(f);
-      else if (e.name.endsWith('.spec.ts')) for (const m of fs.readFileSync(f, 'utf-8').matchAll(/@([a-z][\w-]*)/g)) found.add(m[1]);
+      else if (e.name.endsWith('.spec.ts'))
+        for (const m of fs.readFileSync(f, 'utf-8').matchAll(/(?:^|[\s'"`(])@([a-z][\w-]*)(?![\w.-]*[\/@])/gm)) if (!/^(playwright|types)$/.test(m[1])) found.add(m[1]);
     }
   };
   walk(path.join(ROOT, dir || 'tests'));
@@ -86,6 +87,20 @@ function refreshScopes(dir = 'tests') {
   return Object.keys(SCOPES).sort();
 }
 refreshScopes();
+// Names and descriptions of the areas (tags), from areas.json files in the tests folder:
+// { "<tag>": { "he": "שם", "en": "Name", "desc": "תיאור", "descEn": "Description" } }
+function readAreas(dir = 'tests') {
+  const out = {};
+  const walk = (d) => {
+    for (const e of fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : []) {
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) walk(f);
+      else if (e.name === 'areas.json') try { Object.assign(out, JSON.parse(fs.readFileSync(f, 'utf-8'))); } catch {}
+    }
+  };
+  walk(path.join(ROOT, dir || 'tests'));
+  return out;
+}
 // Languages the site can be checked in (each one is a separate run with its own report).
 const LANGS = ['it', 'en', 'es', 'fr', 'ru', 'ar', 'he'];
 // Currencies the site can be switched to for a run (none = the site's default).
@@ -893,7 +908,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/api/config') {
     const { envs, areas, tags, manager, assignedIdentities } = azure.CFG;
-    return json(200, { envs: P ? { dev: { label: 'DEV', site: P.site.dev, dashboard: P.dash.dev }, prod: { label: 'ייצור', site: P.site.prod, dashboard: P.dash.prod } } : envs, areas, tags, manager, assignTo: assignedIdentities[0], azure: azure.workspaces(), scopes: refreshScopes(P?.testsDir), langs: P?.langs?.length ? P.langs : LANGS, currencies: CURRENCIES });
+    return json(200, { envs: P ? { dev: { label: 'DEV', site: P.site.dev, dashboard: P.dash.dev }, prod: { label: 'ייצור', site: P.site.prod, dashboard: P.dash.prod } } : envs, areas, tags, manager, assignTo: assignedIdentities[0], azure: azure.workspaces(), scopes: refreshScopes(P?.testsDir), areas: readAreas(P?.testsDir), langs: P ? P.langs || [] : LANGS, currencies: CURRENCIES });
   }
   if (url.pathname === '/api/data' && req.method === 'GET') return json(200, JSON.parse(fs.readFileSync(DATA, 'utf-8')));
   if (url.pathname === '/api/data' && req.method === 'POST') {

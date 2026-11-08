@@ -1027,6 +1027,10 @@ let runTask = '';
 const allPages = () => [];
 const allTags = () => Object.keys(runCtx.index || {}).sort();
 const fs = (title, inner, cols = 'grid3') => `<fieldset class="fs"><legend>${title}</legend><div class="${cols}">${inner}</div></fieldset>`;
+// An area's name and description (areas.json in the project's tests folder), in the language of the screen.
+const areaInfo = (t) => cfg?.areas?.[t] || null;
+const areaLabel = (t) => { const a = areaInfo(t); const name = a && (window.QA_LANG === 'en' ? a.en || a.he : a.he || a.en); return name ? `<b>${esc(name)}</b> <span dir="ltr" class="notes">@${esc(t)}</span>` : `<span dir="ltr">@${esc(t)}</span>`; };
+const areaDesc = (t) => { const a = areaInfo(t); return a ? (window.QA_LANG === 'en' ? a.descEn || a.desc : a.desc || a.descEn) || '' : ''; };
 function renderRunSetup() {
   if (!draft) return;
   const tags = allTags();
@@ -1035,7 +1039,7 @@ function renderRunSetup() {
   $('#sitePanel').hidden = false; $('#dashPanel').hidden = true;
   $('#sitePanel').innerHTML = `<div class="panelhead"><label>2. אילו אזורים לבדוק?</label><button type="button" class="btn mini ghost" data-all>✓ סמן הכל</button><button type="button" class="btn mini ghost" data-none>✕ נקה</button></div>
     <div class="tabrows">${!runCtx.index ? LOADING('קורא את רשימת הבדיקות…') : tags.length ? tags.map(t => `<div class="tabrow ${siteTabs.includes(t) ? 'on' : ''}">
-      <label class="tabchk"><input type="checkbox" data-s="${esc(t)}" ${siteTabs.includes(t) ? 'checked' : ''}><span dir="ltr">@${esc(t)}</span><small>· ${(runCtx.index[t] || []).length} בדיקות</small></label></div>`).join('')
+      <label class="tabchk"><input type="checkbox" data-s="${esc(t)}" ${siteTabs.includes(t) ? 'checked' : ''}>${areaLabel(t)}<small>· ${(runCtx.index[t] || []).length} בדיקות</small></label>${areaDesc(t) ? `<div class="notes" style="margin:2px 30px 0">${esc(areaDesc(t))}</div>` : ''}</div>`).join('')
       : '<p class="notes">עוד אין בדיקות עם תגית. מוסיפים בדיקה בתיקייה tests (או מקליטים אחת), עם תגית בשם שלה, למשל @checkout.</p>'}</div>`;
   renderRunForm();
   updateRunBtn();
@@ -1044,7 +1048,8 @@ function renderRunForm() {
   $('#runForm').innerHTML = fs('🌍 שפה, מטבע ומשימה',
     `<div class="full"><label>שפה (אפשר כמה, כל שפה בריצה נפרדת)</label><div class="langs" id="runLangs">` +
       `<label class="${runLangs.length ? '' : 'on'}"><input type="checkbox" data-lang="" ${runLangs.length ? '' : 'checked'}>ברירת המחדל של האתר</label>` +
-      `${LANGS.map(([l, n]) => `<label class="${runLangs.includes(l) ? 'on' : ''}"><input type="checkbox" data-lang="${l}" ${runLangs.includes(l) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>` +
+      `${LANGS.map(([l, n]) => `<label class="${runLangs.includes(l) ? 'on' : ''}"><input type="checkbox" data-lang="${l}" ${runLangs.includes(l) ? 'checked' : ''}>${n}</label>`).join('')}</div>` +
+      (PROJECT_ID && !LANGS.length ? `<div class="notes" style="margin-top:6px">כדי להריץ בשפות של האתר, כותבים אותן ב"הגדרות הפרויקט" ← "שפות האתר".</div>` : '') + `</div>` +
     `<div><label for="runCur">מטבע</label><select id="runCur"><option value="">ברירת המחדל של האתר</option>${CURS.map(([c, n]) => `<option value="${c}" ${runCurrency === c ? 'selected' : ''}>${n}</option>`).join('')}</select></div>` +
     `<div><label for="runTask">מספר משימה ב-Azure שנבדקת (לא חובה)</label><input id="runTask" inputmode="numeric" dir="ltr" placeholder="למשל 1234" value="${esc(runTask)}"></div>` +
     (runLangs.length ? `<div class="full hint">הבדיקות ירוצו ב-${runLangs.length} שפות, אחת אחרי השנייה (${runLangs.map(l => LANG_HE[l]).join(', ')}), וכל שפה מקבלת דוח נפרד.</div>` : ''), 'grid2');
@@ -2882,7 +2887,7 @@ $('#repPrint').onclick = () => window.print();
     if (!opened) return goFresh('#projects');
     curProject = (await api('/api/projects')).find(p => p.id === PROJECT_ID) || null;
     $('#pName').textContent = '📁 ' + (curProject?.name || '');
-    useProjectLangs(curProject?.langs);
+    LANGS = (curProject?.langs || []).map(l => [l, LANG_HE[l] || l]);
     runLangs = runLangs.filter(l => LANGS.some(([k]) => k === l));
     document.title = (curProject?.name || 'פרויקט') + ' · QA AI Platform';
   }

@@ -1,0 +1,13 @@
+{
+  "api": { "he": "בדיקות API", "en": "API tests", "desc": "השרת עצמו, בלי מסך: מבנה הנתונים, דפדוף, מיון, חיפוש, סינון, התחברות, עגלה וחשבוניות", "descEn": "The server itself, no screen: data contract, paging, sorting, search, filters, sign-in, cart and invoices" },
+  "catalog": { "he": "קטלוג וחיפוש", "en": "Catalog and search", "desc": "רשת המוצרים, מעבר בין עמודים, מיון, סינון לפי קטגוריה וחיפוש", "descEn": "Product grid, paging, sorting, category filter and search" },
+  "checkout": { "he": "מוצר, עגלה וקנייה", "en": "Product, cart and checkout", "desc": "דף מוצר, כפתורי כמות, חישוב העגלה וקנייה מלאה עד אישור ההזמנה", "descEn": "Product page, quantity buttons, cart math and a full checkout up to the order confirmation" },
+  "auth": { "he": "כניסה וטפסים", "en": "Sign-in and forms", "desc": "כניסה ויציאה, כניסה עם סיסמה שגויה, ובדיקת השדות בטפסי כניסה, הרשמה ויצירת קשר", "descEn": "Sign in and out, wrong password, and field validation in the sign-in, sign-up and contact forms" },
+  "languages": { "he": "תרגום האתר", "en": "Site translation", "desc": "מעבר לכל אחת משש השפות של האתר: התפריט מתורגם, שפת הדף מתעדכנת, והבחירה נשמרת", "descEn": "Switching to each of the site's six languages: menu translated, page language set, choice kept" },
+  "a11y": { "he": "נגישות", "en": "Accessibility", "desc": "תמונות עם טקסט חלופי, שדות עם תווית, כפתורים עם שם, כותרות, ושימוש במקלדת בלבד", "descEn": "Alt text, field labels, named buttons, headings, and keyboard-only use" },
+  "performance": { "he": "ביצועים", "en": "Performance", "desc": "זמני טעינה, מספר וגודל הבקשות, שגיאות JavaScript, ועומס קטן על ה-API", "descEn": "Load times, number and size of requests, JavaScript errors, and a small API burst" },
+  "mobile": { "he": "טלפון", "en": "Mobile", "desc": "האתר במסך של טלפון: תפריט מקופל, מוצרים בטור אחד, בלי גלילה הצידה", "descEn": "The site on a phone screen: folded menu, one column, no sideways scrolling" },
+  "security": { "he": "אבטחה", "en": "Security", "desc": "HTTPS, שגיאות שלא חושפות פרטים פנימיים, וקוד שמוקלד בחיפוש לא רץ (XSS)", "descEn": "HTTPS, errors that reveal no internals, and code typed into search does not run (XSS)" },
+  "e2e": { "he": "המסך מול ה-API", "en": "Screen vs. API", "desc": "השמות והמחירים במסך זהים למה שהשרת מחזיר", "descEn": "Names and prices on the screen match what the server returns" },
+  "smoke": { "he": "בדיקת עשן", "en": "Smoke test", "desc": "בדיקה ראשונה ומהירה: דף הבית נפתח, יש לו כותרת, ואין שגיאות", "descEn": "A first quick check: the home page opens, has a title, and shows no errors" }
+}
