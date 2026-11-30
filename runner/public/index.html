@@ -643,6 +643,15 @@
   /* table headings follow the reading side; the Azure label may go to a second line in the side menu */
   .ttable th { text-align: start; }
   header nav.tabs button, header .gearbtn { flex-wrap: wrap; row-gap: 4px; }
+
+  /* small language switch with flags, next to the user button */
+  #userMenu { display: flex; align-items: center; gap: 10px; }
+  #langMini { display: flex; gap: 2px; background: #fff; border: 1px solid #dbe5fb; border-radius: 999px; padding: 3px; box-shadow: 0 4px 14px rgba(0, 70, 200, .08); }
+  #langMini button { border: 0; background: transparent; padding: 4px 6px; border-radius: 999px; cursor: pointer; line-height: 0; opacity: .45; }
+  #langMini button.on { background: #eaf1ff; opacity: 1; }
+  #langMini button:hover { opacity: 1; }
+  #langMini svg { border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+  #umDrop .um-lang { display: none !important; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 </head>
@@ -665,6 +674,7 @@
   <button class="btn mini ghost" id="logoutBtn" type="button">יציאה</button>
 </header>
 <div id="userMenu" class="no-print">
+  <div id="langMini" role="group" aria-label="שפה"><button type="button" data-l="he" title="עברית"><svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect width="22" height="16" rx="2" fill="#fff"/><rect y="2" width="22" height="2" fill="#0038b8"/><rect y="12" width="22" height="2" fill="#0038b8"/><path d="M11 4.6l2.6 4.5H8.4zM11 11.4L8.4 6.9h5.2z" fill="none" stroke="#0038b8" stroke-width=".9"/></svg></button><button type="button" data-l="en" title="English"><svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect width="22" height="16" rx="2" fill="#fff"/><g fill="#b22234"><rect width="22" height="1.25"/><rect y="2.46" width="22" height="1.25"/><rect y="4.92" width="22" height="1.25"/><rect y="7.38" width="22" height="1.25"/><rect y="9.84" width="22" height="1.25"/><rect y="12.3" width="22" height="1.25"/><rect y="14.75" width="22" height="1.25"/></g><rect width="9.5" height="8.6" fill="#3c3b6e"/></svg></button></div>
   <button type="button" id="umBtn" aria-haspopup="true"><span class="um-av" id="umAv">👤</span><span class="um-txt"><b id="umName">…</b><small>● מחובר</small></span><span class="um-arrow">▾</span></button>
   <div id="umDrop" hidden>
     <div class="um-head"><b id="umFull">…</b><span class="notes" id="umRole"></span></div>
@@ -3863,6 +3873,9 @@ if (!PROJECT_ID) projectFolders(null);
   };
   sync(); setInterval(sync, 1500);
 })();
+
+// the flags: the current language marked; a click moves to the other (the address changes, /en for English)
+document.querySelectorAll('#langMini [data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === (window.QA_LANG || 'he')); b.onclick = () => window.setQaLang && window.setQaLang(b.dataset.l); });
 </script>
 </body>
 </html>
