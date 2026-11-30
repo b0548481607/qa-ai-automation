@@ -723,6 +723,22 @@
   #bwAi { margin-top: 14px; }
   #v-bug .ordiv { display: none !important; }
   @media (max-width: 800px) { .bchoose { grid-template-columns: 1fr; } }
+
+  /* smaller buttons in the bug check */
+  #vSide #vRunBtn { width: auto !important; min-width: 240px; padding: 9px 22px !important; font-size: 15px !important; }
+  #vSide .choice { display: flex; gap: 8px; }
+  #vSide .choice button { flex: 0 0 auto; padding: 8px 18px; font-size: 14px; min-height: 0; border-radius: 10px; }
+  #vSide #vSubmit { width: auto; padding: 9px 22px; font-size: 15px; justify-self: start; }
+  #vSide { display: grid; gap: 10px; }
+  #vSide #vRunBtn { justify-self: start; }
+
+  /* no handoff: a warning above the check button */
+  .nohand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff6dd; border: 1px solid #f3dfa4; color: #7a5200; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .nohand b { color: #6b4700; }
+  .nohand .btn { margin-inline-start: auto; }
+
+  .nohand.info { background: #eef4ff; border-color: #c9dafd; color: #1e3a8a; }
+  .nohand.info b { color: #13204a; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 </head>
@@ -1449,7 +1465,7 @@ window.addEventListener('hashchange', () => {
 });
 
 // The screen the tests run on: a computer, or a phone (the site's mobile layout). Remembered on this computer.
-let device = (() => { try { return localStorage.getItem('qa-device') === 'mobile' ? 'mobile' : 'desktop'; } catch { return 'desktop'; } })();
+let device = 'desktop'; // every time the screen opens: computer
 const runDevice = () => (device === 'mobile' ? 'mobile' : null);
 function setDevice(d) {
   device = d === 'mobile' ? 'mobile' : 'desktop';
@@ -1689,7 +1705,11 @@ $('#runBtn').onclick = async () => {
   localStorage.setItem('qa-run-env', env);
   const body = { device: runDevice(), scopes, env, headed: $('#headed').checked, langs, currency: cur || null, only, task: runTask || null, data: draft };
   const r = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) return toast('לא נבחרו בדיקות');
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    if (j.code === 'LOGIN') return confirmBox('🔑 צריך להתחבר קודם', `<p style="margin:0 0 10px">${esc(j.error)}</p>${loginBtnHtml(j.env)}`, 'סגירה');
+    return toast(j.error || 'לא נבחרו בדיקות');
+  }
   const res = await r.json();
   if (res.running && res.queued) toast(`נוסף לתור. מחכות ${res.queued} ריצות`);
   // A run planned from free words also runs its focused checks, next to the tests.
@@ -3290,7 +3310,7 @@ const GROUPS = [
   ['dev', 'לבדוק ב-DEV', 'blue', 'המשימות שלך בלי תגית, או עם התגית dev'],
   ['prod', 'לבדוק בייצור', 'purple', 'נמצאו תקינים ב-DEV, או עלו לייצור וחזרו אלייך: לבדוק אותם בייצור'],
   ['stale', 'פיתוח', 'orange', 'משימות שפתחת או שהעברת למפתחים, ולא עודכנו יותר מיומיים. כדאי להזכיר להם'],
-  ['other', 'עוד משימות שלי', 'gray', 'המשימות שלך עם תגית אחרת (לא dev, prod או תקין ב DEV)'],
+  ['other', 'משימות נוספות', 'gray', 'המשימות שלך עם תגית אחרת (לא dev, prod או תקין ב DEV)'],
 ];
 let tasks = null, addKind = 'azure';
 // The chosen groups (several together; empty = all). tTab is the one new items go to.
@@ -4012,6 +4032,8 @@ document.querySelectorAll('#langMini [data-l]').forEach(b => { b.classList.toggl
 (() => { const c = document.getElementById("aiStatus")?.closest("section"); const v = document.getElementById("v-settings"); if (c && v) v.append(c); })();
 
 /* ---------- overview: waiting for me, my activity, failed now, status by area ---------- */
+// An area's name: its own name from the tests' areas (in the screen's language), else the known names.
+const areaName = (k) => { const i = typeof areaInfo === 'function' ? areaInfo(k) : null; return (i && (window.QA_LANG === 'en' ? i.en : i.he)) || suiteLabel(k); };
 async function loadHomeMore() {
   // what is waiting for me: the task groups
   const wait = $('#hWait');
@@ -4039,7 +4061,7 @@ async function loadHomeMore() {
   if (fail) {
     const bad = tests.filter(t => t.status === 'failed' || t.status === 'flaky').slice(0, 8);
     fail.innerHTML = bad.length ? bad.map((t, i) => `<div class="frow"><span>${t.status === 'flaky' ? '⚠️' : '❌'}</span><div class="fx"><b>${esc((typeof heName === 'function' ? heName(t) : t.title).split(' › ').pop())}</b>
-        <div class="notes">${esc(suiteLabel(t.area))}${t.errorHe ? ' · ' + esc(t.errorHe) : ''}</div></div>
+        <div class="notes">${esc(areaName(t.area))}${t.errorHe ? ' · ' + esc(t.errorHe) : ''}</div></div>
         <button type="button" class="btn mini danger" data-hbugi="${i}">🐞 פתיחת באג</button></div>`).join('')
       : tests.length ? '<p class="notes">✅ כל הבדיקות בריצה האחרונה עברו.</p>' : '<p class="notes">עוד אין ריצה.</p>';
     fail.querySelectorAll('[data-hbugi]').forEach(b => b.onclick = () => bugFromTest(bad[+b.dataset.hbugi]));
@@ -4049,7 +4071,7 @@ async function loadHomeMore() {
     const by = {};
     tests.filter(t => t.status !== 'skipped').forEach(t => { const k = t.area || 'כללי'; (by[k] ||= { ok: 0, n: 0 }); by[k].n++; if (t.status === 'passed') by[k].ok++; });
     const rows = Object.entries(by).map(([k, v]) => [k, Math.round(v.ok / v.n * 100), v]).sort((a, b) => a[1] - b[1]);
-    areasBox.innerHTML = rows.length ? rows.map(([k, p, v]) => `<div class="acard ${p >= 90 ? 'ok' : p >= 60 ? 'mid' : 'bad'}"><span>${esc(suiteLabel(k))}</span><b>${p}%</b><div class="bar"><i style="width:${p}%"></i></div><small class="notes">${v.ok}/${v.n} עברו</small></div>`).join('')
+    areasBox.innerHTML = rows.length ? rows.map(([k, p, v]) => `<div class="acard ${p >= 90 ? 'ok' : p >= 60 ? 'mid' : 'bad'}"><span>${esc(areaName(k))}</span><b>${p}%</b><div class="bar"><i style="width:${p}%"></i></div><small class="notes">${v.ok}/${v.n} עברו</small></div>`).join('')
       : '<p class="notes">עוד אין ריצה.</p>';
   }
 }
@@ -4090,6 +4112,38 @@ document.addEventListener('click', (e) => {
   // the form was filled from elsewhere (a failed test, a recording, a task): open it
   const prev = onShow.bug;
   onShow.bug = () => { prev && prev(); setTimeout(() => { if (document.getElementById('bTitle')?.value.trim()) openWay('me'); }, 60); };
+})();
+
+// no handoff from the developer: say so above the check button, with a request to copy
+(() => {
+  const side = document.getElementById('vSide'), btn = document.getElementById('vRunBtn'); if (!side || !btn) return;
+  const box = document.createElement('div'); box.className = 'nohand'; box.id = 'vNoHand'; box.hidden = true;
+  btn.before(box);
+  const paint = () => {
+    const it = typeof item !== 'undefined' ? item : null;
+    box.hidden = !it || !!it.handoff;
+    if (box.hidden) return;
+    // a handoff in her own words: a developer's comment that says what was done / where to check
+    const plain = (h) => String(h || '').replace(/<[^>]+>/g, ' ');
+    const devNotes = (it.comments || []).filter(c => c.by && c.by !== it.assignedTo && /מה בוצע|לבדיקה|בענף|תוקן|תיקון|קומיט|commit|pull request|\bPR\b|branch|fixed/i.test(plain(c.html)));
+    if (devNotes.length) {
+      box.className = 'nohand info';
+      const who = [...new Set(devNotes.map(c => c.by))].join(', ');
+      const when = devNotes.map(c => new Date(c.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })).reverse().join(' ו-');
+      box.innerHTML = `<span>✍️ <b>יש הערה מהמפתחת</b> (${esc(who)}, ${esc(when)}). הבדיקה תיבנה גם לפיה. היא לא בתבנית המסירה המלאה, אז אין בה בדיקה אוטומטית מוכנה.</span>`;
+      return;
+    }
+    box.className = 'nohand';
+    box.innerHTML = '<span>⚠️ <b>אין מסירה מהמפתחת.</b> כדאי לבקש ממנה להוסיף מסירה לפני הבדיקה: צעדים, מה אמור להופיע ומה עלול להישבר.</span><button type="button" class="btn mini" id="vAskDev">📋 להעתיק בקשה למפתחת</button>';
+    box.querySelector('#vAskDev').onclick = async () => {
+      const text = `היי, אני צריכה לבדוק את משימה ${it.id} (${it.title}).\nאפשר להריץ בקלוד שלך את הפקודה:\n/qa-handoff ${it.id}\nהיא תוסיף למשימה הערה עם צעדים, מה אמור להופיע ומה עלול להישבר. תודה!`;
+      try { await navigator.clipboard.writeText(text); toast('הבקשה הועתקה. אפשר להדביק אותה למפתחת בסלאק'); }
+      catch { await confirmBox('הבקשה למפתחת', '<pre style="white-space:pre-wrap">' + esc(text) + '</pre>', 'סגירה'); }
+    };
+  };
+  // after every task load the warning is drawn again
+  new MutationObserver(paint).observe(document.getElementById('vBox'), { childList: true });
+  paint();
 })();
 </script>
 </body>

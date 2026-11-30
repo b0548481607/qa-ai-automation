@@ -630,7 +630,21 @@ async function saveSpec(rel, code, marker, failText, P) {
 
 // A test run an agent can wait for: queued like any run (so it waits its turn), resolved when its batch ended.
 let agentProject = null; // the project of the agent that is working now (one agent at a time)
-function runTests(opts) {
+/**
+ * Before every run: a valid sign-in to the run's environment. Returns what to tell the user, or null when it is fine.
+ * A sign-in that cannot be checked right now (network) does not block; a missing or expired one does.
+ */
+async function loginProblem(env, P) {
+  const e = env === 'prod' ? 'prod' : 'dev';
+  if (P?.noLogin) return null; // the project's site needs no saved sign-in
+  const label = e === 'prod' ? 'ייצור' : 'DEV';
+  const s = await authFull(e, P).catch(() => null);
+  if (s && s.ok) return null;
+  return `${s ? `ההתחברות ל-${label} פגה` : `אין התחברות שמורה ל-${label}`}. קודם יש להתחבר ל-${label} (בכפתור "התחברות ל-${label}"), ורק אחר כך להריץ.`;
+}
+async function runTests(opts) {
+  const why = await loginProblem(opts.env, agentProject);
+  if (why) throw Object.assign(new Error(why), { code: 'LOGIN' });
   const n = enqueue({ project: agentProject, ...opts });
   if (!n) return Promise.reject(new Error('לא נמצאו בדיקות להריץ'));
   const batch = enqueue.lastBatch;
@@ -1025,7 +1039,10 @@ const server = http.createServer(async (req, res) => {
     return json(200, { set: !!vercel.bypassSecret() });
   }
   if (url.pathname === '/api/run' && req.method === 'POST') {
-    const n = enqueue({ ...(await body(req)), project: P });
+    const b = await body(req);
+    const why = await loginProblem(b.env, P);
+    if (why) return json(400, { error: why, code: 'LOGIN', env: b.env === 'prod' ? 'prod' : 'dev' });
+    const n = enqueue({ ...b, project: P });
     return n ? json(200, { ok: true, added: n, queued: queue.length, running: !!current }) : json(400, { error: 'No tests selected' });
   }
   // One test of the last run, again: same environment, language and currency as that run, current test data.
@@ -1033,6 +1050,8 @@ const server = http.createServer(async (req, res) => {
     const { title, project } = await body(req);
     if (!title) return json(400, { error: 'לא נבחרה בדיקה' });
     const last = readHistory().filter((h) => h.suite && (!P || h.project === P.id)).slice(-1)[0] || {};
+    const whyRe = await loginProblem(last.env || 'dev', P);
+    if (whyRe) return json(400, { error: whyRe, code: 'LOGIN', env: last.env || 'dev' });
     refreshScopes(P?.testsDir);
     const n = enqueue({
       project: P,
