@@ -1030,6 +1030,10 @@ const server = http.createServer(async (req, res) => {
     fs.writeFileSync(DATA, JSON.stringify(data, null, 2) + '\n', 'utf-8');
     return json(200, { ok: true });
   }
+  if (url.pathname === '/api/login-check') {
+    const e = url.searchParams.get('env') === 'prod' ? 'prod' : 'dev';
+    return json(200, { env: e, problem: await loginProblem(e, P) });
+  }
   if (url.pathname === '/api/auth') {
     const [dev, prod] = await Promise.all([authFull('dev', P), authFull('prod', P)]);
     return json(200, { dev, prod, vercelBypass: !!vercel.bypassSecret() });

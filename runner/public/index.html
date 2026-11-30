@@ -739,6 +739,9 @@
 
   .nohand.info { background: #eef4ff; border-color: #c9dafd; color: #1e3a8a; }
   .nohand.info b { color: #13204a; }
+
+  tr.pendingRow td { background: #fff8e6; }
+  .pill.amber { background: #fff1cc; color: #8a5a00; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 </head>
@@ -1033,7 +1036,8 @@
         <button class="btn" type="submit">טעינה</button>
         <div class="row" style="gap:8px;align-items:center;margin-inline-start:auto"><b>סביבה:</b>
           <div class="seg" id="vEnv"><button type="button" data-env="dev">DEV</button><button type="button" data-env="prod">ייצור</button></div>
-          <b>תצוגה:</b> <div class="seg" data-devseg><button type="button" data-device="desktop">🖥 מחשב</button><button type="button" data-device="mobile">📱 נייד</button></div></div>
+          <b>תצוגה:</b> <div class="seg" data-devseg><button type="button" data-device="desktop">🖥 מחשב</button><button type="button" data-device="mobile">📱 נייד</button></div>
+          <b>הרצה:</b> <div class="seg" id="vWatch"><button type="button" data-watch="0" class="on">ברקע</button><button type="button" data-watch="1">👀 לראות על המסך</button></div></div>
       </form>
       <div id="vWhere" style="margin-top:8px"></div>
     </section>
@@ -1387,13 +1391,14 @@ async function api(url, body) {
   catch { throw new Error('הממשק לא זמין כרגע. אם הטרמינל של npm run ui נסגר, צריך להפעיל אותו שוב. אחרת מחכים כמה שניות ומנסים שוב.'); }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && j.login) { location.href = (window.QA_BASE || '') + '/login.html'; throw new Error(j.error); }
-  if (!r.ok) { const e = new Error(j.error || 'משהו השתבש'); e.code = j.code; throw e; }
+  if (!r.ok) { const e = new Error(j.error || 'משהו השתבש'); e.code = j.code; e.env = j.env; throw e; }
   return j;
 }
 function fail(e, box) {
   // Not logged in to אז׳ור: log in right here, and stay on the same screen.
   const toSettings = e.code === 'NO_TOKEN' || e.code === 'AUTH' ? ' <button type="button" class="btn mini" data-az-login>🔑 להתחבר לאז׳ור</button>' : '';
-  if (box) box.innerHTML = `<div class="alert bad">${esc(e.message)}${toSettings}</div>`;
+  const toLogin = e.code === 'LOGIN' && e.env ? loginBtnHtml(e.env) : '';
+  if (box) box.innerHTML = `<div class="alert bad">${esc(e.message)}${toSettings}${toLogin}</div>`;
   else toast(e.message, 4500);
 }
 // The test list in the run confirmation: tick / untick, and keep the count up to date.
@@ -2787,7 +2792,17 @@ function updateRunBtn() {
   $('#vRunBtn').textContent = '▶ בדיקה אוטומטית';
   $('#vRunHow').textContent = h?.code ? `לפי הבדיקה שהמפתחת ${h.by} כתבה במסירה` : 'הבדיקה נבנית מהמשימה: מהתיאור, מ"אימות התיקון" ומהערות המפתחים. קודם רואים את הצעדים ומה ייבדק, ורק אחרי אישור היא רצה.';
 }
-$('#vRunBtn').onclick = () => {
+let verWatch = false; // every time the screen opens: in the background
+document.getElementById('vWatch')?.addEventListener('click', (e) => { const b = e.target.closest('button[data-watch]'); if (!b) return; verWatch = b.dataset.watch === '1'; segSet('#vWatch', 'watch', b.dataset.watch); });
+// No run, and no test building, without a valid sign-in to the chosen environment: say so, with a sign-in button.
+async function loginFirst(e) {
+  const r = await api('/api/login-check?env=' + e).catch(() => null);
+  if (!r?.problem) return true;
+  confirmBox('🔑 צריך להתחבר קודם', `<p style="margin:0 0 10px">${esc(r.problem)}</p>${loginBtnHtml(r.env)}`, 'סגירה');
+  return false;
+}
+$('#vRunBtn').onclick = async () => {
+  if (!(await loginFirst(verEnv))) return;
   if (item?.handoff?.code) return runHandoffTest();
   bugTestStart();
 };
@@ -2827,7 +2842,7 @@ async function bugTestStart() {
     if (!saved) return bugTestBuild();
     bugPlan = { ...(saved.plan || {}), code: saved.code };
     out.innerHTML = planHtml(bugPlan, '✔ הבדיקה כבר נבנתה ונשמרה. הרצה חוזרת לא משתמשת ב-Claude.') + `<div class="row" style="gap:6px;margin-top:10px">
-      <button class="btn" type="button" id="btRun" style="flex:1">▶ להריץ ב${ENV_LABEL[verEnv]}</button><button class="btn ghost" type="button" id="btNew">🔄 לבנות מחדש</button></div>`;
+      <button class="btn" type="button" id="btRun">▶ להריץ ב-${ENV_LABEL[verEnv]}</button><button class="btn ghost" type="button" id="btNew">🔄 לבנות מחדש</button></div>`;
     $('#btRun').onclick = () => runBugTest({ area: saved.area, code: saved.code, saved: true });
     $('#btNew').onclick = bugTestBuild;
   } catch (e) { fail(e, out); }
@@ -2846,7 +2861,7 @@ async function bugTestBuild() {
     }
     bugPlan = d;
     out.innerHTML = planHtml(d, 'הבדיקה רק קוראת: היא לא ממלאת פרטים, לא משלמת ולא שומרת.') + `<div class="row" style="gap:6px;margin-top:10px">
-      <button class="btn" type="button" id="btOk" style="flex:1">✅ מאשרת · להריץ ב${ENV_LABEL[verEnv]}</button><button class="btn ghost" type="button" id="btNew">🔄 לבנות שוב</button></div>`;
+      <button class="btn" type="button" id="btOk">✅ מאשרת · להריץ ב-${ENV_LABEL[verEnv]}</button><button class="btn ghost" type="button" id="btNew">🔄 לבנות שוב</button></div>`;
     $('#btOk').onclick = () => runBugTest({ area: d.area, code: d.code });
     $('#btNew').onclick = bugTestBuild;
     return;
@@ -2865,6 +2880,7 @@ async function bugTestBuild() {
   finally { btn.disabled = false; }
 }
 async function runBugTest({ area, code, saved = false }) {
+  if (!(await loginFirst(verEnv))) return;
   const id = item.id, btn = $('#vRunBtn'), out = $('#vAutoRes');
   btn.disabled = true; out.innerHTML = LOADING(saved ? 'בודק שהבדיקה נטענת…' : 'שומר את הבדיקה ובודק שהיא נטענת…');
   try {
@@ -2879,7 +2895,7 @@ async function runBugTest({ area, code, saved = false }) {
 // Runs the given tests of one task's file, waits for the run and shows the results (handoff test or bug test).
 async function runTaskTest(id, titles, dash, marker) {
   const out = $('#vAutoRes');
-  await api('/api/run', { env: verEnv, device: runDevice(), scopes: [marker.replace(/.spec$/, '')], task: String(id), only: { site: titles, dash: [] } });
+  await api('/api/run', { env: verEnv, device: runDevice(), headed: verWatch, scopes: [marker.replace(/.spec$/, '')], task: String(id), only: { site: titles, dash: [] } });
   out.innerHTML = LOADING(`הבדיקה רצה ב-${ENV_LABEL[verEnv]}… זה לוקח כמה דקות`) + (bugPlan && marker.startsWith('bug-') ? planHtml(bugPlan) : '');
   for (let i = 0; i < 360; i++) {
     await new Promise(r => setTimeout(r, 5000));
@@ -2902,12 +2918,13 @@ async function runTaskTest(id, titles, dash, marker) {
   $('#vNote').value = autoNote;
 }
 async function runHandoffTest() {
+  if (!(await loginFirst(verEnv))) return;
   const id = item.id, btn = $('#vRunBtn'), out = $('#vAutoRes');
   btn.disabled = true; out.innerHTML = LOADING('שומר את הבדיקה מהמסירה ובודק שהיא נטענת…');
   try {
     const t = await api('/api/handoff/test', { id });
     if (!t.titles.length) throw new Error('לא נמצאו בדיקות בקובץ מהמסירה');
-    await api('/api/run', { env: verEnv, device: runDevice(), scopes: [`task-${id}`], task: String(id), only: { site: t.titles, dash: [] } });
+    await api('/api/run', { env: verEnv, device: runDevice(), headed: verWatch, scopes: [`task-${id}`], task: String(id), only: { site: t.titles, dash: [] } });
     out.innerHTML = LOADING(`רץ ב-${ENV_LABEL[verEnv]}…`);
     // Wait until nothing runs anymore, then read the results of this task's test file.
     for (let i = 0; i < 240; i++) {
@@ -3776,24 +3793,38 @@ function renderProjectEdit() {
 }
 
 /* ================= signed-in user ================= */
-let meUser = null;
+let meUser = null, meCloud = false;
 async function loadMe() {
   const m = await api('/api/me').catch(() => null);
   if (!m?.user) return (location.href = (window.QA_BASE || '') + '/login.html');
-  meUser = m.user;
+  meUser = m.user; meCloud = !!m.cloud;
+  cloudTexts();
   $('#meChip').textContent = `👤 ${m.user.username}${m.user.role === 'admin' ? ' · מנהל' : ''}`;
   $('#usersTab').hidden = m.user.role !== 'admin';
   if (curView === "users") loadUsers();
 }
+// The texts of the users screens: the shared cloud list, or users kept on this computer.
+function cloudTexts() {
+  if (!meCloud) return;
+  const sub = $('#v-users .sub'); if (sub) sub.innerHTML = 'כל מי שנרשם למערכת, מכל מחשב. הרשימה שמורה בענן, והסיסמאות נשמרות רק מוצפנות: אף אחד לא יכול לראות אותן. מי שנרשם <b>מחכה לאישור</b> שלך, ורק אחרי זה יכול להיכנס. <b>מנהל</b> מנהל משתמשים, <b>בודק</b> עובד בכל המסכים.';
+  $('#nuName').placeholder = 'מייל'; $('#nuName').type = 'email';
+  const head = $('#v-users thead tr'); if (head && head.children.length === 4) head.innerHTML = '<th>מייל</th><th>הרשאה</th><th>נרשם</th><th>כניסה אחרונה</th><th></th>';
+  const me = document.querySelector('#v-settings .sub'); if (me) me.textContent = 'הכניסה למערכת. הסיסמה נשמרת רק מוצפנת, ברשימת המשתמשים בענן.';
+}
+const fmtWhen = (t) => t ? new Date(t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 async function loadUsers() {
   if (meUser?.role !== 'admin') return;
-  const list = await api('/api/me/users').catch(e => (toast('⚠️ ' + e.message, 4000), []));
-  $('#usersRows').innerHTML = list.map(u => `<tr data-uid="${esc(u.id)}">
-    <td dir="ltr" style="text-align:right"><b>${esc(u.username)}</b>${u.id === meUser.id ? ' <span class="pill gray">המשתמש שלך</span>' : ''}</td>
-    <td><select data-role style="width:auto"><option value="user" ${u.role === 'user' ? 'selected' : ''}>בודק</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>מנהל</option></select></td>
+  let list = await api('/api/me/users').catch(e => (toast('⚠️ ' + e.message, 6000), []));
+  // the ones waiting for approval first
+  if (meCloud) list = [...list.filter(u => u.role === 'pending'), ...list.filter(u => u.role !== 'pending')];
+  const mine = (u) => u.username === meUser.username;
+  $('#usersRows').innerHTML = list.map(u => `<tr data-uid="${esc(u.id)}"${u.role === 'pending' ? ' class="pendingRow"' : ''}>
+    <td dir="ltr" style="text-align:right"><b>${esc(u.username)}</b>${mine(u) ? ' <span class="pill gray">המשתמש שלך</span>' : ''}${u.role === 'pending' ? ' <span class="pill amber">⏳ מחכה לאישור</span>' : ''}</td>
+    <td><select data-role style="width:auto">${meCloud ? `<option value="pending" ${u.role === 'pending' ? 'selected' : ''}>ממתין לאישור</option>` : ''}<option value="user" ${u.role === 'user' ? 'selected' : ''}>בודק</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>מנהל</option></select></td>
     <td class="notes">${u.createdAt ? new Date(u.createdAt).toLocaleDateString('he-IL') : ''}</td>
-    <td style="white-space:nowrap"><button class="btn mini ghost" data-reset type="button">🔑 סיסמה חדשה</button>
-      ${u.id === meUser.id ? '' : '<button class="btn mini danger" data-del type="button">🗑️ מחיקה</button>'}</td></tr>`).join('');
+    ${meCloud ? `<td class="notes">${fmtWhen(u.lastLogin)}${u.logins ? ` · ${u.logins} כניסות` : ''}</td>` : ''}
+    <td style="white-space:nowrap">${u.role === 'pending' ? '<button class="btn mini" data-approve type="button">✅ אישור</button> ' : ''}${meCloud ? '' : '<button class="btn mini ghost" data-reset type="button">🔑 סיסמה חדשה</button>'}
+      ${mine(u) ? '' : '<button class="btn mini danger" data-del type="button">🗑️ מחיקה</button>'}</td></tr>`).join('');
 }
 $('#usersRows').onchange = async (e) => {
   const sel = e.target.closest('[data-role]'); if (!sel) return;
@@ -3805,13 +3836,16 @@ $('#usersRows').onclick = async (e) => {
   const tr = e.target.closest('tr'); if (!tr) return;
   const name = tr.querySelector('b').textContent;
   try {
-    if (e.target.closest('[data-reset]')) {
+    if (e.target.closest('[data-approve]')) {
+      await api('/api/me/users/role', { id: tr.dataset.uid, role: 'user' });
+      toast('✅ ' + name + ' אושר ויכול להיכנס עכשיו');
+    } else if (e.target.closest('[data-reset]')) {
       const pw = prompt(`סיסמה חדשה ל-${name} (8 תווים לפחות).\nשימי לב: הסיסמאות ששמורות בכספת של המשתמש יימחקו, כי הן מוצפנות בסיסמה הקודמת.`);
       if (!pw) return;
       await api('/api/me/users/reset', { id: tr.dataset.uid, password: pw });
       toast('✅ הסיסמה הוחלפה. מסרי אותה למשתמש');
     } else if (e.target.closest('[data-del]')) {
-      if (!confirm(`למחוק את המשתמש ${name}? גם הכספת שלו תימחק.`)) return;
+      if (!confirm(meCloud ? `למחוק את ${name} מרשימת המשתמשים? הוא לא יוכל להיכנס יותר (אפשר להירשם מחדש ולחכות לאישור).` : `למחוק את המשתמש ${name}? גם הכספת שלו תימחק.`)) return;
       await api('/api/me/users/delete', { id: tr.dataset.uid });
       toast('🗑️ המשתמש נמחק');
     } else return;

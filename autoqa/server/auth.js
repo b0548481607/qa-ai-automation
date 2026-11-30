@@ -98,6 +98,53 @@ function session(sid) {
   return { ...s, user };
 }
 
+/**
+ * A user who signed in through the shared cloud list: the cloud already checked the password, so here the local
+ * copy (that owns this user's projects and vault) is found by email or made, its role follows the cloud, and a
+ * session starts. If the password was changed in the cloud, the vault key cannot be opened with the new one, so a
+ * new vault key is made (saved site passwords are entered again), the same as an admin's password reset.
+ */
+async function cloudSession(email, password, role) {
+  const name = normName(email);
+  let user = users().find((u) => u.username === name);
+  if (!user) {
+    const made = await createUserTrusted(name, password, role);
+    return startSession(made.user, made.dataKey);
+  }
+  let dataKey = null;
+  try { dataKey = await c.unwrapKey(password, user.wrap); } catch { dataKey = null; }
+  const fix = {};
+  if (!dataKey) {
+    const fresh = await c.newKeyWrap(password);
+    dataKey = fresh.dataKey;
+    Object.assign(fix, { pass: await c.hashPassword(password), wrap: fresh.wrap });
+    store.update('vault', [], (all) => all.filter((v) => v.owner !== user.id));
+  } else if (!(await c.verifyPassword(password, user.pass))) fix.pass = await c.hashPassword(password);
+  if (user.role !== role) fix.role = role;
+  if (!user.cloud) fix.cloud = true; // from now on her password lives in the cloud list
+  if (Object.keys(fix).length) store.update('users', [], (all) => void Object.assign(all.find((x) => x.id === user.id), fix));
+  user = users().find((u) => u.id === user.id);
+  return startSession(user, dataKey);
+}
+// The local copy of a cloud user: any email is a valid name (the cloud checked it).
+async function createUserTrusted(name, password, role) {
+  const { dataKey, wrap } = await c.newKeyWrap(password);
+  const user = { id: c.id(), username: name, role, pass: await c.hashPassword(password), wrap, lang: 'he', createdAt: new Date().toISOString(), cloud: true };
+  store.update('users', [], (all) => void all.push(user));
+  return { user, dataKey };
+}
+/** The local copy follows a role change made in the cloud list; a user deleted or not approved there loses the local sessions. */
+function cloudRoleChanged(email, role) {
+  const u = users().find((x) => x.username === normName(email));
+  if (!u) return;
+  if (role !== 'admin' && role !== 'user') {
+    endSessionsOf(u.id);
+    store.update('sessions', [], (all) => all.filter((x) => x.userId !== u.id)); // the kept ones too, or a restart brings them back
+    return;
+  }
+  store.update('users', [], (all) => void (all.find((x) => x.id === u.id).role = role));
+}
+
 const logout = (sid) => { sessions.delete(sid); dropSession(sid); };
 
 async function changePassword(sess, current, next) {
@@ -171,4 +218,4 @@ function deleteUser(sess, id) {
   endSessionsOf(id);
 }
 
-module.exports = { AuthError, needsSetup, setup, login, logout, session, createUser, changePassword, setLang, requireAdmin, publicUser, users, setRole, resetPassword, deleteUser };
+module.exports = { AuthError, needsSetup, setup, login, logout, session, createUser, changePassword, setLang, requireAdmin, publicUser, users, setRole, resetPassword, deleteUser, cloudSession, cloudRoleChanged };

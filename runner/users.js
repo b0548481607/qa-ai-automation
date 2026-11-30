@@ -9,6 +9,7 @@
  */
 const auth = require('../autoqa/server/auth');
 const { COOKIE, cookies } = require('../autoqa/server/index');
+const cloud = require('./cloud-users');
 
 const HE = {
   PASSWORD_SHORT: 'הסיסמה צריכה להיות 8 תווים לפחות',
@@ -24,6 +25,16 @@ const HE = {
   CANNOT_DELETE_SELF: 'אי אפשר למחוק את המשתמש שאיתו נכנסת',
   BAD_ROLE: 'הרשאה לא מוכרת',
   NOT_LOGGED_IN: 'צריך להיכנס קודם',
+  // the shared cloud list
+  PENDING: 'המשתמש עוד מחכה לאישור של מנהלת המערכת. אחרי האישור אפשר להיכנס',
+  SIGNED_UP_PENDING: 'נרשמת בהצלחה! מנהלת המערכת צריכה לאשר אותך, ואחרי זה אפשר להיכנס',
+  CONFIRM_EMAIL: 'נרשמת. נשלח אלייך מייל: לוחצים על הקישור שבו, ואחרי שמנהלת המערכת תאשר אפשר להיכנס',
+  EMAIL_NOT_CONFIRMED: 'עוד לא אישרת את המייל. לוחצים על הקישור שנשלח אלייך במייל',
+  EMAIL_TAKEN: 'המייל הזה כבר רשום. אפשר להיכנס איתו',
+  EMAIL_INVALID: 'צריך לכתוב כתובת מייל תקינה',
+  CLOUD_DOWN: 'אין חיבור לרשימת המשתמשים בענן. בודקים את האינטרנט ומנסים שוב',
+  CLOUD_ERROR: 'רשימת המשתמשים בענן לא ענתה כמו שצריך. מנסים שוב בעוד רגע',
+  SIGN_IN_AGAIN: 'כדי לנהל משתמשים צריך לצאת ולהיכנס שוב (המערכת הופעלה מחדש)',
 };
 
 const sessionOf = (req) => auth.session(cookies(req)[COOKIE]);
@@ -32,7 +43,7 @@ const sessionOf = (req) => auth.session(cookies(req)[COOKIE]);
 const current = (req) => sessionOf(req)?.user || null;
 
 const cookie = (sid) => `${COOKIE}=${sid || ''}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${sid ? 30 * 24 * 60 * 60 : 0}`;
-const userRow = (u) => ({ ...auth.publicUser(u) });
+const userRow = (u) => ({ ...auth.publicUser(u), cloud: !!u.cloud });
 
 /**
  * The /api/me/* routes. Returns true when the request was handled.
@@ -50,7 +61,25 @@ async function route(req, res, pathname, body, json) {
   const post = req.method === 'POST';
   try {
     const sess = sessionOf(req);
-    if (pathname === '/api/me') return json(200, { setup: auth.needsSetup(), user: sess ? userRow(sess.user) : null }), true;
+    const sid = cookies(req)[COOKIE];
+    if (pathname === '/api/me') return json(200, { cloud: cloud.enabled(), setup: cloud.enabled() ? false : auth.needsSetup(), user: sess ? userRow(sess.user) : null }), true;
+    // The shared cloud list: the cloud checks the email and password, then the local copy of the user signs in.
+    if (cloud.enabled() && (pathname === '/api/me/login' || pathname === '/api/me/signup') && post) {
+      const b = await body(req);
+      let c;
+      try { c = pathname.endsWith('signup') ? await cloud.signUp(b.username, b.password) : await cloud.signIn(b.username, b.password); }
+      catch (e) {
+        // No internet: someone who already signed in on this computer can still enter (checked against the local copy).
+        if (e.code !== 'CLOUD_DOWN' || pathname.endsWith('signup')) throw e;
+        const r = await auth.login(b.username, b.password);
+        res.setHeader('Set-Cookie', cookie(r.sid));
+        return json(200, { ok: true, offline: true }), true;
+      }
+      const r = await auth.cloudSession(c.email, b.password, c.role);
+      cloud.keep(r.sid, c.tokens);
+      res.setHeader('Set-Cookie', cookie(r.sid));
+      return json(200, { ok: true }), true;
+    }
     if ((pathname === '/api/me/setup' || pathname === '/api/me/login') && post) {
       const b = await body(req);
       const r = pathname.endsWith('setup') ? await auth.setup(b.username, b.password) : await auth.login(b.username, b.password);
@@ -59,14 +88,27 @@ async function route(req, res, pathname, body, json) {
     }
     if (!sess) throw new auth.AuthError('NOT_LOGGED_IN', 401);
     if (pathname === '/api/me/logout' && post) {
-      auth.logout(cookies(req)[COOKIE]);
+      auth.logout(sid);
+      cloud.forget(sid);
       res.setHeader('Set-Cookie', cookie(''));
       return json(200, { ok: true }), true;
     }
     if (pathname === '/api/me/password' && post) {
       const b = await body(req);
+      if (cloud.enabled() && sess.user.cloud) await cloud.changePassword(sid, sess.user.username, b.current, b.next);
       await auth.changePassword(sess, b.current, b.next);
       return json(200, { ok: true }), true;
+    }
+    if (cloud.enabled() && (pathname === '/api/me/users' || pathname.startsWith('/api/me/users/'))) {
+      auth.requireAdmin(sess);
+      const b = post ? await body(req) : {};
+      const what = pathname.slice('/api/me/users'.length).replace(/^\//, '');
+      if (what === '' && post) await cloud.add(sid, b.username, b.password, ['admin', 'user', 'pending'].includes(b.role) ? b.role : 'user');
+      else if (what === 'role') { const r = await cloud.setRole(sid, b.id, b.role); auth.cloudRoleChanged(r.username, r.role); }
+      else if (what === 'delete') { const r = await cloud.remove(sid, b.id); if (r) auth.cloudRoleChanged(r.username, null); }
+      else if (what) return json(404, { error: 'Not found' }), true;
+      if (what) return json(200, { ok: true }), true;
+      return json(200, await cloud.list(sid)), true;
     }
     if (pathname === '/api/me/users') {
       auth.requireAdmin(sess);
@@ -87,8 +129,9 @@ async function route(req, res, pathname, body, json) {
     }
     return json(404, { error: 'Not found' }), true;
   } catch (e) {
-    if (!(e instanceof auth.AuthError)) console.error(e);
-    json(e instanceof auth.AuthError ? e.status : 500, { error: e instanceof auth.AuthError ? HE[e.code] || e.code : 'שגיאה בשרת', login: e.code === 'NOT_LOGGED_IN' });
+    const known = e instanceof auth.AuthError || e instanceof cloud.CloudError;
+    if (!known) console.error(e);
+    json(known ? e.status : 500, { error: known ? HE[e.code] || e.code : 'שגיאה בשרת', code: known ? e.code : undefined, login: e.code === 'NOT_LOGGED_IN' });
     return true;
   }
 }

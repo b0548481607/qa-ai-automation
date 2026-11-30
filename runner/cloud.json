@@ -1,0 +1,5 @@
+{
+  "_help": "The shared users list in the cloud (Supabase). The url and the PUBLIC key only: safe to share, the table rules decide who sees what. Never put the secret key here. Delete this file to keep users on this computer only.",
+  "url": "https://nioogmnszroshweqnpkw.supabase.co",
+  "key": "sb_publishable_9Maj5IL54XlMt6gNqwO9TQ_ExZRJ0Yx"
+}

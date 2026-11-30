@@ -26,6 +26,10 @@
   .lang { display: flex; gap: 4px; justify-content: flex-end; }
   .lang button { width: auto; margin: 0; padding: 3px 10px; font-size: 12.5px; background: var(--bg); color: var(--muted); }
   .lang button.on { background: var(--brand); color: #fff; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; margin: 4px 0 16px; }
+  .modes button { margin: 0; padding: 8px; background: transparent; color: var(--muted); font-weight: 600; }
+  .modes button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+  .ok { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #e8f6ee; color: #1b6b3a; font-size: 14px; }
   .foot { margin-top: 16px; font-size: 12.5px; color: var(--muted); text-align: center; }
 </style>
 </head>
@@ -33,9 +37,10 @@
 <form class="card" id="f" autocomplete="on">
   <div class="lang"><button type="button" data-l="he">עב</button><button type="button" data-l="en">EN</button></div>
   <div class="logo"><span>QA</span> AI Platform</div>
+  <div class="modes" id="modes" hidden><button type="button" data-m="in" class="on">כניסה</button><button type="button" data-m="up">הרשמה</button></div>
   <h2 id="title">כניסה</h2>
   <p id="sub">בדיקות אוטומטיות, סוכנים ודוחות</p>
-  <label for="u">שם משתמש</label>
+  <label for="u" id="uLabel">שם משתמש</label>
   <input id="u" name="username" autocomplete="username" required>
   <label for="p">סיסמה</label>
   <input id="p" name="password" type="password" autocomplete="current-password" required>
@@ -44,16 +49,36 @@
     <input id="p2" type="password" autocomplete="new-password">
   </div>
   <div class="err" id="err" hidden></div>
+  <div class="ok" id="okMsg" hidden></div>
   <button id="go" type="submit">כניסה</button>
   <div class="foot">🔒 5 ניסיונות שגויים נועלים את המשתמש ל-10 דקות</div>
 </form>
 <script>
 const $ = (s) => document.querySelector(s);
 document.querySelectorAll('.lang button').forEach((b) => { b.classList.toggle('on', b.dataset.l === (window.QA_LANG || 'he')); b.onclick = () => window.setQaLang(b.dataset.l); });
-let setup = false;
+let setup = false, cloud = false, mode = 'in';
+// Sign in or sign up (with the shared cloud list)
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+  $('#title').textContent = m === 'up' ? 'הרשמה' : 'כניסה';
+  $('#sub').textContent = m === 'up' ? 'נרשמים עם מייל וסיסמה. אחרי שמנהלת המערכת תאשר, אפשר להיכנס.' : 'בדיקות אוטומטיות, סוכנים ודוחות';
+  $('#go').textContent = m === 'up' ? 'הרשמה' : 'כניסה';
+  $('#p2Row').hidden = m !== 'up';
+  $('#p').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('#err').hidden = true;
+}
+document.querySelectorAll('#modes button').forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
 fetch('/api/me').then((r) => r.json()).then((m) => {
   if (m.user) return (location.href = (window.QA_BASE || '') + '/');
   setup = m.setup;
+  cloud = !!m.cloud;
+  if (cloud) {
+    $('#modes').hidden = false;
+    $('#uLabel').textContent = 'מייל';
+    $('#u').type = 'email'; $('#u').dir = 'ltr';
+    $('.foot').textContent = '🔒 הסיסמאות נשמרות רק מוצפנות. אף אחד לא יכול לראות אותן, גם לא מנהלת המערכת';
+  }
   if (setup) {
     $('#title').textContent = 'ברוכים הבאים';
     $('#sub').textContent = 'יוצרים את המשתמש הראשון. הוא יהיה מנהל המערכת ויוכל להוסיף משתמשים.';
@@ -67,14 +92,17 @@ $('#f').onsubmit = async (e) => {
   e.preventDefault();
   const err = (t) => { $('#err').textContent = t; $('#err').hidden = !t; };
   err('');
-  if (setup && $('#p').value !== $('#p2').value) return err('הסיסמאות לא זהות');
+  $('#okMsg').hidden = true;
+  if ((setup || mode === 'up') && $('#p').value !== $('#p2').value) return err('הסיסמאות לא זהות');
   $('#go').disabled = true;
   try {
-    const r = await fetch(setup ? '/api/me/setup' : '/api/me/login', {
+    const r = await fetch(setup ? '/api/me/setup' : cloud && mode === 'up' ? '/api/me/signup' : '/api/me/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: $('#u').value, password: $('#p').value }),
     });
     const j = await r.json().catch(() => ({}));
+    // Signed up and waits for approval: a green note, and back to the sign-in tab.
+    if (r.status === 202) { setMode('in'); $('#p').value = $('#p2').value = ''; $('#okMsg').textContent = j.error; $('#okMsg').hidden = false; return; }
     if (!r.ok) return err(j.error || 'משהו השתבש');
     location.href = (window.QA_BASE || '') + '/';
   } catch { err('השרת לא זמין כרגע'); }
