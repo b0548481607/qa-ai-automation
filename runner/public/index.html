@@ -486,6 +486,21 @@
   #hChart .hbar:hover .bar { fill: #0047d6; }
   .htip { position: absolute; pointer-events: none; background: #1f2430; color: #fff; padding: 8px 12px; border-radius: 10px; font-size: 13px; white-space: nowrap; transform: translate(-50%, -110%); z-index: 3; }
   @media (max-width: 900px) { .kpis4 { grid-template-columns: 1fr 1fr; } }
+
+  /* agents: two agents, per-task choices */
+  #agAddPreset { display: none !important; }
+  .tdseg { padding: 2px; margin-inline-start: 6px; vertical-align: middle; }
+  .tdseg button { padding: 3px 10px; font-size: 12.5px; }
+
+  /* tasks table sorting */
+  .ttable th.sortable { cursor: pointer; user-select: none; }
+  .ttable th.sortable:hover { color: var(--ink); background: #eef2f8; }
+  .ttable th.sortable.on { color: var(--brand); }
+
+  /* bug check: one box */
+  #vSplit { display: block; }
+  #vBox #vSide { position: static; box-shadow: none; border: 1px solid #e3eaf6; background: #f8fbff; border-radius: 18px; padding: 18px 20px; margin: 4px 0 20px; }
+  #vBox #vSide > * { max-width: none; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 </head>
@@ -513,11 +528,11 @@
   <b class="pname" id="pName">📁 …</b>
   <nav class="tabs" id="pTabs">
     <button data-v="home">📈 סקירה</button>
-    <button data-v="runs" data-also="record">🧪 בדיקות אוטומטיות</button>
-    <button data-v="pages">🌐 בדיקת דפים</button>
     <button data-v="tasks">📋 משימות</button>
     <button data-v="verify" data-also="bug">🐞 באגים</button>
     <button data-v="agents">🤖 סוכנים</button>
+    <button data-v="runs" data-also="record">🧪 בדיקות אוטומטיות</button>
+    <button data-v="pages">🔎 סריקת אתר</button>
     <button data-v="reports">📊 דוחות</button>
     <button data-v="psettings" class="gearbtn" title="הגדרות הפרויקט" aria-label="הגדרות הפרויקט">⚙️</button>
   </nav>
@@ -913,7 +928,7 @@
 
   <!-- ================= page checks (AutoQA, this project) ================= -->
   <div class="view" id="v-pages">
-    <iframe id="aqFrame" title="בדיקת דפים" style="width:100%;height:calc(100vh - 150px);min-height:600px;border:1px solid var(--line);border-radius:14px;background:var(--card)"></iframe>
+    <iframe id="aqFrame" title="סריקת אתר" style="width:100%;height:calc(100vh - 150px);min-height:600px;border:1px solid var(--line);border-radius:14px;background:var(--card)"></iframe>
   </div>
 
   <!-- ================= users (admin) ================= -->
@@ -2071,7 +2086,7 @@ async function loadItem(id) {
   id = String(id || '').replace(/\D/g, '');
   if (!id) return need('#vId', 'כתבי כאן מספר משימה');
   $('#vId').value = id; show('verify');
-  $('#vSplit').hidden = false; $('#vSide').hidden = true; $('#vBox').innerHTML = LOADING('טוען את המשימה מאז׳ור…');
+  $('#vSplit').append($('#vSide')); $('#vSplit').hidden = false; $('#vSide').hidden = true; $('#vBox').innerHTML = LOADING('טוען את המשימה מאז׳ור…');
   try {
     item = await api('/api/azure/item?id=' + id);
     const isProd = item.tags.some(t => t.toLowerCase() === cfg.tags.prod.toLowerCase());
@@ -2084,6 +2099,8 @@ async function loadItem(id) {
 }
 function renderItem() {
   const it = item;
+  // the check panel is kept while the task box is redrawn, then put back under the task's facts
+  $('#vSplit').append($('#vSide'));
   const pic = it.files.filter(f => f.image).map(f => `<a href="${f.proxy}" target="_blank"><img src="${f.proxy}" alt="${esc(f.name)}" style="max-height:120px"></a>`).join(' ');
   const other = it.files.filter(f => !f.image).map(f => `<a href="${f.proxy}" target="_blank">📎 ${esc(f.name)}</a>`).join(' · ');
   $('#vBox').innerHTML = `
@@ -2108,6 +2125,7 @@ function renderItem() {
       ${it.comments.map(c => `<div class="comment"><div class="by">${esc(c.by)} · ${new Date(c.at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</div><div class="rich">${/לבדיקת QA/.test(c.html) ? '<span class="notes">🧪 מסירה מהמפתחת. מוצגת למעלה</span>' : c.html}</div></div>`).join('')}</details>` : ''}`;
   $$('#vBox .rich a').forEach(a => a.target = '_blank');
   $('#vEdit').onclick = openEdit;
+  $('#vBox dl.sum')?.after($('#vSide'));
   bindHandoff();
 }
 
@@ -2133,6 +2151,7 @@ function showAgTab(t) {
   agTab = t;
   $$('#agTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   $('#agList').hidden = t !== 'mine'; $('#agMore').hidden = t !== 'more'; $('#agRecent').hidden = t !== 'recent'; $('#agReports').hidden = t !== 'reports';
+  if (typeof renderAgNext === 'function') renderAgNext();
 }
 $$('#agTabs button').forEach(b => b.onclick = () => showAgTab(b.dataset.t));
 const agWhen = (t) => { const d = new Date(t); return (d.toDateString() === new Date().toDateString() ? 'היום ' : d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }) + ' ') + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }); };
@@ -2181,6 +2200,13 @@ function presetLastRun(p) {
   const txt = r.status === 'running' ? '⏳ עובד עכשיו' : r.status === 'error' ? '⚠️ נעצר' : esc(r.result?.text || 'סיים');
   return `<a href="#" data-last-run="${esc(r.id)}" class="notes" title="לפתוח את הדוח">🕘 ${agWhen(r.started)} · ${txt}</a>`;
 }
+// What an agent does, in one short sentence (a tag in English is written in English letters).
+const tagWord = (t) => /[a-z]/i.test(t) && !/[א-ת]/.test(t) ? `<span dir="ltr">${esc(t)}</span>` : `"${esc(t)}"`;
+function presetExplain(p, which) {
+  if (p.anyTag) return 'בודק את כל המשימות שעל שמך, חוץ מאלה שכבר סומנו "תקין ב DEV"';
+  if (p.env === 'prod' && p.tags.length && !p.untagged) return `בודק את כל הבאגים שעל שמך עם התגית ${p.tags.map(tagWord).join(' או ')}`;
+  return `בודק את המשימות שעל שמך: ${which}`;
+}
 function presetCards(a, busy) {
   const list = agSettings?.presets || [];
   return list.map((p, i) => {
@@ -2190,7 +2216,7 @@ function presetCards(a, busy) {
     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
       <b style="font-size:15px">${a.icon} ${esc(p.name)}</b>
       <span class="pill" style="background:${p.env === 'prod' ? '#fff0e6' : 'var(--ok-bg)'};color:${ENV_COLOR[p.env]}">${p.env === 'prod' ? 'ייצור' : 'DEV'}</span>
-      <span class="notes">${which} · ${PR_WHERE[p.where] || ''}</span>
+      <span class="notes">${presetExplain(p, which)}</span>
       <span class="pill ${p.daily.on ? 'passed' : 'gray'}">⏰ ${p.daily.on ? `${daysText(p.daily.days)} · ${esc(p.daily.at)}` : 'רק ידני'}</span>
       <span style="flex:1"></span>
       ${presetLastRun(p)}
@@ -2316,7 +2342,8 @@ function agentReport(r) {
     return `<div style="border-bottom:1px solid var(--line);padding:8px 0">
       <div><b>${ic} <a href="${esc(x.url || '#')}" target="_blank">#${esc(x.id)}</a> ${esc(x.title)}</b> · ${esc(label)}${x.total ? ` (${x.passed}/${x.total})` : ''}</div>
       <div class="notes">${x.placeHe ? `<span data-place-of="${esc(x.id)}">${(x.place === 'unknown' ? '❔ ' : x.place === 'dashboard' ? '📊 ' : '🌐 ') + esc(x.placeHe)}${x.placeHow === 'guess' ? ' (ניחוש לפי המילים)' : ''}</span>
-        ${x.placeHow === 'guess' || x.placeHow === 'none' || x.placeHow === 'set' ? `<button type="button" class="btn mini ghost" data-set-place="${esc(x.id)}" data-place="site">🌐 אתר</button><button type="button" class="btn mini ghost" data-set-place="${esc(x.id)}" data-place="dashboard">📊 דשבורד</button>` : ''} · ` : ''}${x.handoff ? `מסירה: ${esc(x.by)}${x.at ? ' · ' + new Date(x.at).toLocaleDateString('he-IL') : ''} · ${x.risks} דברים שעלולים להישבר` : 'אין מסירה מהמפתחת'}${x.assignedTo ? ' · משויך ל' + esc(x.assignedTo) : ''}</div>
+        <span class="seg tdseg"><button type="button" class="${x.place === 'site' ? 'on' : ''}" data-set-place="${esc(x.id)}" data-place="site">🌐 אתר</button><button type="button" class="${x.place === 'dashboard' ? 'on' : ''}" data-set-place="${esc(x.id)}" data-place="dashboard">📊 דשבורד</button></span>
+        <span class="seg tdseg"><button type="button" class="${x.device !== 'mobile' ? 'on' : ''}" data-tdev="${esc(x.id)}" data-v="desktop">🖥 מחשב</button><button type="button" class="${x.device === 'mobile' ? 'on' : ''}" data-tdev="${esc(x.id)}" data-v="mobile">📱 נייד</button></span> · ` : ''}${x.handoff ? `מסירה: ${esc(x.by)}${x.at ? ' · ' + new Date(x.at).toLocaleDateString('he-IL') : ''} · ${x.risks} דברים שעלולים להישבר` : 'אין מסירה מהמפתחת'}${x.assignedTo ? ' · משויך ל' + esc(x.assignedTo) : ''}</div>
       ${x.auto ? `<div class="notes">🧪 נבדק ב${esc(x.auto.label)}, כי אין בדיקה במסירה. הבדיקות נבחרו לפי: ${esc(x.auto.why.join(', '))}. הן לא נכתבו במיוחד למשימה, אז כדאי לבדוק גם בעין.</div>` : x.autoNone ? '<div class="notes">לא נמצאה בדיקה קיימת שמתאימה למשימה</div>' : ''}
       ${x.open?.length ? `<div class="notes" style="color:var(--warn)">❓ ${x.open.length} שאלות פתוחות של המפתחת</div>` : ''}
       ${x.error ? `<div class="notes" style="color:var(--bad)">${esc(x.error).slice(0, 200)}</div>` : ''}
@@ -2389,8 +2416,16 @@ function bindAgentReport(box, r) {
   box.querySelectorAll('[data-ag-mark]').forEach(b => b.onclick = () => markList([rows[+b.dataset.agMark]]));
   const all = box.querySelector('[data-ag-markall]');
   if (all) all.onclick = () => markList(rows.filter(x => x.status === 'passed' && !x.marked));
+  box.querySelectorAll('[data-tdev]').forEach(b => b.onclick = async () => {
+    try {
+      await api('/api/task-device', { id: b.dataset.tdev, device: b.dataset.v });
+      box.querySelectorAll(`[data-tdev="${b.dataset.tdev}"]`).forEach(x => x.classList.toggle('on', x === b));
+      toast(`משימה #${b.dataset.tdev} תיבדק ב${b.dataset.v === 'mobile' ? 'תצוגת נייד' : 'מחשב'}. הסוכנים יזכרו את זה`);
+    } catch (e) { fail(e); }
+  });
   box.querySelectorAll('[data-set-place]').forEach(b => b.onclick = async () => {
     try {
+      box.querySelectorAll(`[data-set-place="${b.dataset.setPlace}"]`).forEach(x => x.classList.toggle('on', x === b));
       await api('/api/task-place', { id: b.dataset.setPlace, place: b.dataset.place });
       const t = b.dataset.place === 'dashboard' ? '📊 דשבורד' : '🌐 אתר';
       box.querySelectorAll(`[data-place-of="${b.dataset.setPlace}"]`).forEach(s => s.textContent = t + ' (נשמר)');
@@ -2992,6 +3027,8 @@ const itemRow = (it, gk = groupOf(it.id)) => { const [, gName, gColor] = GROUPS.
     ${it.manual ? `<button class="btn mini danger" data-remove="${esc(it.id)}" title="הסרה מהרשימה">🗑</button>` : ''}
     ${it.personal ? '' : `<button class="btn mini ghost" data-check="${it.id}">בדיקה ←</button>`}
   </div></td></tr>`; };
+// How the table is sorted: newest first unless she chose a column (number, title, type, with whom, updated, status).
+let taskSort = (() => { try { const v = JSON.parse(localStorage.getItem('qa-tsort')); return v?.key ? v : { key: 'id', dir: -1 }; } catch { return { key: 'id', dir: -1 }; } })();
 function renderTasks() {
   const g = tasks;
   const all = !tSel.length, total = GROUPS.reduce((n, [k]) => n + g[k].length, 0);
@@ -2999,8 +3036,14 @@ function renderTasks() {
     GROUPS.map(([k, t, c]) => `<button class="fpill ${c} ${tSel.includes(k) ? 'on' : ''}" data-tab="${k}" title="${esc(GROUPS.find(x => x[0] === k)[3])}"><span>${t}</span><b>${g[k].length}</b></button>`).join('');
   const shown = all ? GROUPS.map(([k]) => k) : GROUPS.map(([k]) => k).filter(k => tSel.includes(k));
   $('#tSub').textContent = shown.length === 1 ? GROUPS.find(([k]) => k === shown[0])[3] : all ? 'כל המשימות שלך. אפשר לבחור כמה סטטוסים יחד.' : `מוצגות משימות מ-${shown.length} סטטוסים. לחיצה נוספת על סטטוס מורידה אותו.`;
-  const rows = shown.flatMap(k => g[k].map(it => itemRow(it, k)));
-  $('#tList').innerHTML = rows.length ? `<div style="overflow-x:auto"><table class="ttable"><thead><tr><th>מספר</th><th>כותרת</th><th>סוג ומצב</th><th>אצל</th><th>עודכן</th><th>סטטוס</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">אין משימות בסטטוסים שנבחרו 🎉</p>';
+  const items = shown.flatMap(k => g[k].map(it => [it, k]));
+  const { key, dir } = taskSort, num = (it) => Number(it.id) || 1e9 + (Date.parse(it.changed) || 0) / 1e6;
+  const val = { id: ([it]) => num(it), title: ([it]) => String(it.title || ''), type: ([it]) => `${it.type || ''} ${it.state || ''}`, who: ([it]) => String(it.assignedTo || '￿'),
+    changed: ([it]) => Date.parse(it.changed) || 0, status: ([, k]) => GROUPS.findIndex(([x]) => x === k) }[key] || (([it]) => num(it));
+  items.sort((x, y) => { const p = val(x), q = val(y); const c = typeof p === 'number' ? p - q : p.localeCompare(q, 'he'); return (c || num(y[0]) - num(x[0])) * (c ? dir : 1); });
+  const rows = items.map(([it, k]) => itemRow(it, k));
+  const th = (k, t) => `<th data-sort="${k}" class="sortable ${key === k ? 'on' : ''}" title="לחיצה: מיון לפי ${t}">${t}${key === k ? (dir < 0 ? ' ▼' : ' ▲') : ''}</th>`;
+  $('#tList').innerHTML = rows.length ? `<div style="overflow-x:auto"><table class="ttable"><thead><tr>${th('id', 'מספר')}${th('title', 'כותרת')}${th('type', 'סוג ומצב')}${th('who', 'אצל')}${th('changed', 'עודכן')}${th('status', 'סטטוס')}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">אין משימות בסטטוסים שנבחרו 🎉</p>';
   $('#tAddGroup').innerHTML = GROUPS.map(([k, t]) => `<option value="${k}" ${k === tTab ? 'selected' : ''}>${t}</option>`).join('');
 }
 async function loadTasks() {
@@ -3073,6 +3116,14 @@ async function convertPersonal(id) {
 }
 $('#tTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; tSel = k === 'all' ? [] : tSel.includes(k) ? tSel.filter(x => x !== k) : [...tSel, k]; saveSel(); renderTasks(); });
 $('#tList').addEventListener('change', (e) => { const s = e.target.closest('[data-move]'); if (s && s.value) moveTask(s.dataset.move, s.value); });
+$('#tList').addEventListener('click', (e) => {
+  const h = e.target.closest('th[data-sort]'); if (!h) return;
+  const k = h.dataset.sort;
+  // first click: the natural order (newest / latest first for numbers and dates, A→Z for words); second click reverses
+  taskSort = taskSort.key === k ? { key: k, dir: -taskSort.dir } : { key: k, dir: ['id', 'changed'].includes(k) ? -1 : 1 };
+  try { localStorage.setItem('qa-tsort', JSON.stringify(taskSort)); } catch {}
+  renderTasks();
+});
 $('#tList').addEventListener('click', async (e) => {
   const r = e.target.closest('[data-reset]'), d = e.target.closest('[data-remove]'), z = e.target.closest('[data-toaz]');
   if (z) return convertPersonal(z.dataset.toaz);
@@ -3505,20 +3556,29 @@ $('#repSched').addEventListener('click', (e) => {
 });
 es.addEventListener('report', (e) => { const r = JSON.parse(e.data); toast(r.error ? `⚠️ ${r.name} לא הופק: ${r.error}` : `📊 ${r.name} הופק אוטומטית. הוא מחכה לך בלשונית דוחות`, 9000); loadRepSched(); });
 // The next time anything runs on its own: tasks agents and scheduled reports.
-function nextScheduled() {
+function nextScheduled(only = 'all') {
   const now = new Date(), list = [];
   const at = (d, hhmm) => { const x = new Date(d); const [h, m] = hhmm.split(':').map(Number); x.setHours(h, m, 0, 0); return x; };
   for (let i = 0; i < 40; i++) {
     const day = new Date(now); day.setDate(now.getDate() + i);
-    (agSettings?.presets || []).forEach(p => { if (p.daily?.on && p.daily.days.includes(day.getDay())) list.push([at(day, p.daily.at), `🧪 ${p.name}`]); });
-    Object.entries(repSched?.sched || {}).forEach(([k, s]) => { if (s.on && (k === 'monthly' ? day.getDate() === Number(s.day) : (s.days || []).includes(day.getDay()))) list.push([at(day, s.at), `📊 ${repSched.kinds[k]}`]); });
+    if (only !== 'reports') (agSettings?.presets || []).forEach(p => { if (p.daily?.on && p.daily.days.includes(day.getDay())) list.push([at(day, p.daily.at), `🧪 ${p.name}`]); });
+    if (only !== 'agents') Object.entries(repSched?.sched || {}).forEach(([k, s]) => { if (s.on && (k === 'monthly' ? day.getDate() === Number(s.day) : (s.days || []).includes(day.getDay()))) list.push([at(day, s.at), `📊 ${repSched.kinds[k]}`]); });
   }
   return list.filter(([t]) => t > now).sort((a, b) => a[0] - b[0])[0] || null;
 }
+// The "next" line of the agents screen, for the open tab only.
+function renderAgNext() {
+  const line = $('#agNext'); if (!line) return;
+  const only = agTab === 'mine' ? 'agents' : agTab === 'reports' ? 'reports' : null;
+  line.hidden = !only;
+  if (!only) return;
+  const n = nextScheduled(only);
+  line.innerHTML = n ? `⏭ <b>${only === 'agents' ? 'הסוכן הבא' : 'הדוח הבא'}:</b> ${esc(n[1])} · ${agWhen(n[0])}`
+    : only === 'agents' ? 'אין סוכן שרץ לבד. אפשר לקבוע לו זמן ב"לערוך".' : 'אין דוח שמופק לבד. אפשר לקבוע זמן ב"להגדיר מתי".';
+}
 function renderAgReports() {
   const box = $('#agReports'); if (!box) return;
-  const n = nextScheduled(), line = $('#agNext');
-  if (line) line.innerHTML = n ? `⏭ <b>הבא בתור:</b> ${esc(n[1])} · ${agWhen(n[0])}` : 'אין כרגע שום דבר שרץ לבד. אפשר לקבוע זמן לכל סוכן ולכל דוח.';
+  renderAgNext();
   if (!repSched) { box.innerHTML = LOADING('טוען…'); return; }
   box.innerHTML = Object.entries(repSched.kinds).map(([k, name]) => {
     const s = repSched.sched[k], last = repSched.made.find(m => m.kind === k);

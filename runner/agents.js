@@ -87,12 +87,13 @@ function autoPick(item, place, scopesKnown) {
 
 function create(ctx) {
   const { azure, readBoard, runTests, saveHandoffTest, summary, lastRun, readPlaces } = ctx;
+  const readDevices = ctx.readDevices || (() => ({}));
 
   /** Tasks → their handoff → the handoff tests, run together in one run. Shared by the daily sweep and "check one task". */
   async function checkTasks(ids, { env = 'dev', run = true, where = 'all' }, log) {
     const rows = [];
     let skipped = 0;
-    const places = readPlaces();
+    const places = readPlaces(), devices = readDevices();
     for (const id of ids) {
       log(`קורא את משימה #${id}`);
       try {
@@ -104,7 +105,7 @@ function create(ctx) {
           skipped++;
           continue;
         }
-        const row = { id: item.id, title: item.title, state: item.state, url: item.url, assignedTo: item.assignedTo, returnTo: item.returnTo || null, tags: item.tags, place: area, placeHe: AREA_HE[area], placeHow: how, handoff: !!h, by: h?.by || '', at: h?.at || null, risks: h?.risks.length || 0, open: h?.open || [], hasTest: !!h?.code, status: !h ? 'no-handoff' : !h.code ? 'no-test' : 'ready', _item: item };
+        const row = { id: item.id, device: devices[item.id] === 'mobile' ? 'mobile' : 'desktop', title: item.title, state: item.state, url: item.url, assignedTo: item.assignedTo, returnTo: item.returnTo || null, tags: item.tags, place: area, placeHe: AREA_HE[area], placeHow: how, handoff: !!h, by: h?.by || '', at: h?.at || null, risks: h?.risks.length || 0, open: h?.open || [], hasTest: !!h?.code, status: !h ? 'no-handoff' : !h.code ? 'no-test' : 'ready', _item: item };
         if (h?.code) {
           try {
             const t = await saveHandoffTest(item.id, item);
@@ -121,13 +122,15 @@ function create(ctx) {
     }
     if (skipped) log(`${skipped} משימות לא נבדקו כי הן לא ב${WHERE[where]}`);
     const ready = rows.filter((r) => r.status === 'ready' && r.titles?.length);
-    if (run && ready.length) {
-      const titles = ready.flatMap((r) => r.titles);
-      const scopes = [...new Set(ready.map((r) => (r.area && r.area !== 'dashboard' ? r.area : 'recorded')))];
-      log(`מריץ ${titles.length} בדיקות מהמסירות של ${ready.length} משימות ב-${env === 'prod' ? 'ייצור' : 'DEV'}`);
-      const res = await runTests({ env, scopes, only: { site: titles, dash: [] }, task: ready.length === 1 ? String(ready[0].id) : null });
+    for (const dev of ['desktop', 'mobile']) {
+      const group = ready.filter((r) => r.device === dev);
+      if (!run || !group.length) continue;
+      const titles = group.flatMap((r) => r.titles);
+      const scopes = [...new Set(group.map((r) => (r.area && r.area !== 'dashboard' ? r.area : 'recorded')))];
+      log(`מריץ ${titles.length} בדיקות מהמסירות של ${group.length} משימות ב-${env === 'prod' ? 'ייצור' : 'DEV'}${dev === 'mobile' ? ' בתצוגת נייד' : ''}`);
+      const res = await runTests({ env, device: dev === 'mobile' ? 'mobile' : null, scopes, only: { site: titles, dash: [] }, task: group.length === 1 ? String(group[0].id) : null });
       const tests = res.summary?.tests || [];
-      for (const r of ready) {
+      for (const r of group) {
         const mine = tests.filter((t) => String(t.file || '').includes(`task-${r.id}.spec`));
         r.total = mine.length;
         r.passed = mine.filter((t) => t.status === 'passed').length;
@@ -145,15 +148,15 @@ function create(ctx) {
           r.autoNone = true;
           continue;
         }
-        const key = JSON.stringify([pick.dashboard, pick.scopes.slice().sort(), pick.lang, pick.currency]);
-        if (!groups.has(key)) groups.set(key, { pick, rows: [] });
+        const key = JSON.stringify([pick.dashboard, pick.scopes.slice().sort(), pick.lang, pick.currency, r.device]);
+        if (!groups.has(key)) groups.set(key, { pick, rows: [], device: r.device });
         groups.get(key).rows.push(r);
       }
-      for (const { pick, rows: rs } of [...groups.values()].slice(0, 6)) {
-        log(`אין בדיקה במסירה ל-${rs.map((r) => '#' + r.id).join(', ')} · מריץ ${pick.label} ב-${env === 'prod' ? 'ייצור' : 'DEV'}`);
+      for (const { pick, rows: rs, device } of [...groups.values()].slice(0, 6)) {
+        log(`אין בדיקה במסירה ל-${rs.map((r) => '#' + r.id).join(', ')} · מריץ ${pick.label} ב-${env === 'prod' ? 'ייצור' : 'DEV'}${device === 'mobile' ? ' בתצוגת נייד' : ''}`);
         let res = null;
         try {
-          res = await runTests({ env, scopes: pick.scopes, dashboard: pick.dashboard, langs: pick.lang ? [pick.lang] : [], currency: pick.currency, task: rs.length === 1 ? String(rs[0].id) : null });
+          res = await runTests({ env, device: device === 'mobile' ? 'mobile' : null, scopes: pick.scopes, dashboard: pick.dashboard, langs: pick.lang ? [pick.lang] : [], currency: pick.currency, task: rs.length === 1 ? String(rs[0].id) : null });
         } catch (e) {
           log(`לא הצלחתי להריץ: ${e.message}`);
         }
@@ -194,22 +197,23 @@ function create(ctx) {
       async run(input, log) {
         // Only tasks assigned to me (any sprint): without any tag, and / or with one of the chosen tags.
         const tags = (Array.isArray(input.tags) ? input.tags : []).map(String).filter(Boolean);
-        const untagged = !!input.untagged;
+        const untagged = !!input.untagged, anyTag = !!input.anyTag;
         // And tasks by number, as typed (these are taken as they are).
         const extra = idsIn(input.extra);
-        if (!tags.length && !untagged && !extra.length) throw new Error('צריך לבחור תגית, לסמן "בלי תגית" או לכתוב מספר משימה');
+        if (!anyTag && !tags.length && !untagged && !extra.length) throw new Error('צריך לבחור תגית, לסמן "בלי תגית" או לכתוב מספר משימה');
         const ids = [];
-        if (tags.length || untagged) {
+        if (anyTag || tags.length || untagged) {
           log('קורא מאז\'ור את המשימות הפתוחות שמשויכות אלייך');
           const mine = await azure.mineOpen();
           const want = tags.map((t) => t.toLowerCase());
           // A task that is already OK in DEV (date tag, "מוכן לפרוד" in the title) is skipped, unless its own tag was chosen.
           const pick = mine.filter((t) => {
+            if (anyTag) return !azure.looksDevOk(t);
             const chosen = t.tags.filter((x) => want.includes(String(x).toLowerCase()));
             if (!(untagged && !t.tags.length) && !chosen.length) return false;
             return !azure.looksDevOk(t) || chosen.some((x) => /^\d{1,2}\.\d{1,2}/.test(x) || x === azure.CFG.tags.devOk || (azure.CFG.tags.devOkAlso || []).includes(x));
           });
-          const what = [untagged && 'בלי תגית', ...tags.map((t) => `עם התגית "${t}"`)].filter(Boolean).join(' או ');
+          const what = anyTag ? 'שעוד לא סומנו "תקין ב DEV"' : [untagged && 'בלי תגית', ...tags.map((t) => `עם התגית "${t}"`)].filter(Boolean).join(' או ');
           log(`${mine.length} משימות משויכות אלייך · ${pick.length} מהן ${what}`);
           ids.push(...pick.map((t) => t.id));
         }

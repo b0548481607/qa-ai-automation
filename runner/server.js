@@ -647,6 +647,12 @@ function readPlaces() {
   }
 }
 
+// Computer / phone of a task, as the user set it in an agent's report.
+const DEVICES = path.join(ROOT, 'history', 'task-devices.json');
+function readDevices() {
+  try { return JSON.parse(fs.readFileSync(DEVICES, 'utf-8')); } catch { return {}; }
+}
+
 // ---------- scheduled reports: the daily summary, the sprint status and the monthly report, made on their own ----------
 const REPORT_SCHED_FILE = path.join(ROOT, 'history', 'report-schedules.json');
 const REPORTS_DIR = path.join(ROOT, 'history', 'reports');
@@ -714,6 +720,8 @@ function cleanPreset(p = {}, i = 0) {
     // Only my tasks: without any tag (untagged) and / or with one of these tags.
     tags: (Array.isArray(p.tags) ? p.tags : []).map((t) => String(t).trim().slice(0, 60)).filter(Boolean).slice(0, 15),
     untagged: !!p.untagged,
+    // Every task of mine (any tag or none) except those already OK in DEV.
+    anyTag: !!p.anyTag,
     extra: String(p.extra || '').replace(/[^\d, ]/g, '').slice(0, 400),
     env: p.env === 'prod' ? 'prod' : 'dev',
     where: ['all', 'site', 'dashboard'].includes(p.where) ? p.where : 'all',
@@ -728,7 +736,7 @@ function cleanPreset(p = {}, i = 0) {
   };
 }
 const DEFAULT_PRESETS = [
-  { id: 'dev', name: 'בדיקת בוקר ב-DEV', untagged: true, tags: ['dev'], env: 'dev', where: 'all' },
+  { id: 'dev', name: 'בדיקה ב-DEV', anyTag: true, untagged: true, tags: [], env: 'dev', where: 'all' },
   { id: 'prod', name: 'בדיקה בייצור', untagged: false, tags: ['prod'], env: 'prod', where: 'all' },
 ];
 const agentSettings = () => {
@@ -744,6 +752,7 @@ const agents = require('./agents').create({
   summary: () => summary(),
   lastRun: () => readHistory().filter((h) => h.suite).slice(-1)[0] || {},
   readPlaces,
+  readDevices,
   // The areas (tags) the tests have, so an agent picks only areas that exist.
   get scopes() {
     return Object.keys(SCOPES);
@@ -1234,6 +1243,15 @@ const server = http.createServer(async (req, res) => {
     } catch (e) {
       return json(500, { error: e.message });
     }
+  }
+  if (url.pathname === '/api/task-device' && req.method === 'POST') {
+    const { id, device } = await body(req);
+    if (!/^\d{1,7}$/.test(String(id))) return json(400, { error: 'צריך מספר משימה' });
+    const all = readDevices();
+    if (device === 'mobile') all[id] = 'mobile'; else delete all[id];
+    fs.mkdirSync(path.dirname(DEVICES), { recursive: true });
+    fs.writeFileSync(DEVICES, JSON.stringify(all, null, 2));
+    return json(200, { ok: true });
   }
   if (url.pathname === '/api/task-place' && req.method === 'POST') {
     const { id, place } = await body(req);
