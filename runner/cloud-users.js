@@ -93,6 +93,7 @@ async function signUp(email, password) {
   if (Array.isArray(t.user?.identities) && !t.user.identities.length) throw new CloudError('EMAIL_TAKEN');
   const p = await profileOf(t.access_token, t.user.id);
   if (!p || p.role === 'pending') throw new CloudError('SIGNED_UP_PENDING', 202);
+  await call('/rest/v1/rpc/touch_login', { method: 'POST', token: t.access_token, body: {} }).catch(() => {}); // signing up signs in too
   return { email: p.email, role: p.role, tokens: t };
 }
 
