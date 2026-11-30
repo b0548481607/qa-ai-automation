@@ -604,6 +604,45 @@
   /* users table: everything in the middle of the row */
   #v-users table td, #v-users table th { vertical-align: middle; padding-top: 12px; padding-bottom: 12px; }
   #v-users table select { margin: 0; padding: 8px 12px; }
+
+  /* gear at the top left, above the role; sign-out at the bottom right */
+  .um-head { grid-template-columns: 1fr auto; grid-template-areas: 'name gear' 'role role'; align-items: start; column-gap: 10px; }
+  .um-head #umFull { grid-area: name; align-self: center; }
+  .um-head #umRole { grid-area: role; justify-self: end; }
+  .um-head #umSettings { grid-area: gear; width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 10px; font-size: 18px; position: relative; }
+  .um-head #umSettings span:not(.azpill) { display: none; }
+  .um-head #umSettings .azpill { position: absolute; top: 3px; left: 3px; width: 9px; height: 9px; padding: 0; margin: 0; border-radius: 50%; font-size: 0; background: var(--bad); border: 2px solid #fff; }
+  .um-out { justify-content: flex-start !important; }
+  #umDrop { width: 250px; } .um-head b { word-break: normal; overflow-wrap: anywhere; }
+
+  /* sign-out above the languages */
+  #umDrop .um-head { order: 0; } #umDrop .um-out { order: 1; border-top: 0; margin-top: 0; } #umDrop .um-lang { order: 2; border-top: 1px solid #e8eefb; margin-top: 4px; padding-top: 8px; }
+
+  /* sign-out next to the role, no lines */
+  .um-head { grid-template-areas: 'name gear' 'out role'; border-bottom: 0 !important; margin-bottom: 0; padding-bottom: 6px; }
+  .um-head #umOut { grid-area: out; width: auto; padding: 2px 4px; font-size: 13.5px; border: 0 !important; margin: 0 !important; justify-content: flex-start !important; align-self: center; }
+  #umDrop .um-lang { border-top: 0 !important; margin-top: 0; padding-top: 4px; }
+  #umDrop { width: 268px; } .um-head #umFull { white-space: nowrap; font-size: 12.5px; }
+
+  /* settings back in the side menu; no gear in the user menu; the menu as wide as the email */
+  header .gearbtn[data-v="settings"], header #gTabs > [data-g="settings"] { display: flex !important; }
+  .um-head #umSettings { display: none !important; }
+  .um-head { grid-template-columns: auto auto; grid-template-areas: 'name name' 'out role'; }
+  #umDrop { width: max-content; min-width: 220px; max-width: 92vw; }
+  .um-head #umFull { white-space: nowrap; }
+
+  /* English: left-to-right, the side menu on the left and the user button on the right */
+  html[dir="ltr"] header { right: auto; left: 0; border-inline-end: 1px solid #eef0f4; box-shadow: 4px 0 20px rgba(12, 40, 110, .06); }
+  html[dir="ltr"] body { padding-right: 0; padding-left: var(--side); }
+  html[dir="ltr"] #userMenu { left: auto; right: 22px; }
+  html[dir="ltr"] #umDrop { left: auto; right: 0; }
+  html[dir="ltr"] header nav.tabs button, html[dir="ltr"] header .gearbtn, html[dir="ltr"] header .pfolder { text-align: left; border-radius: 0; border-top-right-radius: 16px; border-bottom-right-radius: 16px; }
+  html[dir="ltr"] header .projnav, html[dir="ltr"] header .pfolders { padding-inline-start: 12px; }
+  @media (max-width: 900px) { html[dir="ltr"] body { padding-left: 0; } }
+
+  /* table headings follow the reading side; the Azure label may go to a second line in the side menu */
+  .ttable th { text-align: start; }
+  header nav.tabs button, header .gearbtn { flex-wrap: wrap; row-gap: 4px; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 </head>
@@ -1210,7 +1249,7 @@ async function api(url, body) {
   try { r = await fetch(url, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
   catch { throw new Error('הממשק לא זמין כרגע. אם הטרמינל של npm run ui נסגר, צריך להפעיל אותו שוב. אחרת מחכים כמה שניות ומנסים שוב.'); }
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && j.login) { location.href = '/login.html'; throw new Error(j.error); }
+  if (r.status === 401 && j.login) { location.href = (window.QA_BASE || '') + '/login.html'; throw new Error(j.error); }
   if (!r.ok) { const e = new Error(j.error || 'משהו השתבש'); e.code = j.code; throw e; }
   return j;
 }
@@ -3506,7 +3545,7 @@ const isProdEnv = (e) => /prod|ייצור|production|live/i.test(e.name || '');
 const envUrl = (p, kind) => { const envs = p?.envs || []; const e = kind === 'prod' ? envs.find(isProdEnv) || envs[1] : envs.find(x => !isProdEnv(x)) || envs[0]; return e?.baseUrl || ''; };
 const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 // Opens a page of the app from scratch (a project, or back to the main screens): a hash change alone does not load it.
-const goFresh = (hash) => { if (location.pathname === '/' && !location.search) { location.hash = hash; location.reload(); } else location.href = '/' + hash; };
+const goFresh = (hash) => { const B = window.QA_BASE || ''; if (location.pathname === B + '/' && !location.search) { location.hash = hash; location.reload(); } else location.href = B + '/' + hash; };
 const openProject = (id, view = 'runs') => goFresh(`#p=${id}/${view}`);
 
 async function loadProjects() {
@@ -3596,7 +3635,7 @@ function renderProjectEdit() {
 let meUser = null;
 async function loadMe() {
   const m = await api('/api/me').catch(() => null);
-  if (!m?.user) return (location.href = '/login.html');
+  if (!m?.user) return (location.href = (window.QA_BASE || '') + '/login.html');
   meUser = m.user;
   $('#meChip').textContent = `👤 ${m.user.username}${m.user.role === 'admin' ? ' · מנהל' : ''}`;
   $('#usersTab').hidden = m.user.role !== 'admin';
@@ -3636,7 +3675,7 @@ $('#usersRows').onclick = async (e) => {
   loadUsers();
 };
 $$('#uiLang button').forEach(b => { b.classList.toggle('on', b.dataset.l === (window.QA_LANG || 'he')); b.onclick = () => window.setQaLang(b.dataset.l); });
-$('#logoutBtn').onclick = async () => { await api('/api/me/logout', {}).catch(() => {}); location.href = '/login.html'; };
+$('#logoutBtn').onclick = async () => { await api('/api/me/logout', {}).catch(() => {}); location.href = (window.QA_BASE || '') + '/login.html'; };
 $('#mePwSave').onclick = async () => {
   try { await api('/api/me/password', { current: $('#mePwCur').value, next: $('#mePwNew').value }); $('#mePwCur').value = $('#mePwNew').value = ''; toast('✅ הסיסמה הוחלפה'); }
   catch (e) { toast('⚠️ ' + e.message, 4000); }
@@ -3801,7 +3840,11 @@ if (!PROJECT_ID) projectFolders(null);
   btn.onclick = (e) => { e.stopPropagation(); drop.hidden = !drop.hidden; };
   document.addEventListener('click', (e) => { if (!e.target.closest('#userMenu')) drop.hidden = true; });
   $('#umSettings').onclick = () => { drop.hidden = true; show('settings'); };
+  // the gear sits in the head of the menu, at the left, above the role
+  $('#umDrop .um-head').append($('#umSettings')); $('#umSettings').title = 'הגדרות';
   $('#umOut').onclick = () => $('#logoutBtn').click();
+  // sign-out sits in the head of the menu, next to the role
+  $('#umDrop .um-head').append($('#umOut'));
   const lang = document.getElementById('uiLang'); if (lang) $('#umLang').append(lang);
   const sync = () => {
     const u = typeof meUser !== 'undefined' ? meUser : null;
@@ -3813,6 +3856,7 @@ if (!PROJECT_ID) projectFolders(null);
     // Azure not connected: a red ring on the picture, and the label next to "הגדרות" in the menu
     const off = !!document.querySelector('header .azpill');
     btn.classList.toggle('warn', off);
+    $('#umSettings').title = off ? 'הגדרות · אז׳ור לא מחובר' : 'הגדרות';
     const pill = $('#umSettings .azpill');
     if (off && !pill) $('#umSettings').insertAdjacentHTML('beforeend', '<span class="azpill">אז׳ור לא מחובר</span>');
     if (!off && pill) pill.remove();

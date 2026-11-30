@@ -52,7 +52,7 @@ const $ = (s) => document.querySelector(s);
 document.querySelectorAll('.lang button').forEach((b) => { b.classList.toggle('on', b.dataset.l === (window.QA_LANG || 'he')); b.onclick = () => window.setQaLang(b.dataset.l); });
 let setup = false;
 fetch('/api/me').then((r) => r.json()).then((m) => {
-  if (m.user) return (location.href = '/');
+  if (m.user) return (location.href = (window.QA_BASE || '') + '/');
   setup = m.setup;
   if (setup) {
     $('#title').textContent = 'ברוכים הבאים';
@@ -76,7 +76,7 @@ $('#f').onsubmit = async (e) => {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return err(j.error || 'משהו השתבש');
-    location.href = '/';
+    location.href = (window.QA_BASE || '') + '/';
   } catch { err('השרת לא זמין כרגע'); }
   finally { $('#go').disabled = false; }
 };

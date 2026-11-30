@@ -926,6 +926,10 @@ async function azureRoute(req, res, p, q, json, P = null) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
+  // The language prefix of the address: /en/... is the same page in English (the page reads it). /en → /en/.
+  const enPath = /^\/en(\/|$)/.test(url.pathname);
+  if (url.pathname === '/en') { res.writeHead(302, { Location: '/en/' + url.search }); return res.end(); }
+  if (enPath) url.pathname = url.pathname.slice(3) || '/';
   const json = (code, obj) => {
     res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(obj));
@@ -941,7 +945,7 @@ const server = http.createServer(async (req, res) => {
   if (!users.current(req)) {
     if (url.pathname.startsWith('/api/')) return json(401, { error: 'צריך להיכנס קודם', login: true });
     if (!['/login.html', '/i18n.js', '/favicon.ico'].includes(url.pathname)) {
-      res.writeHead(302, { Location: '/login.html' });
+      res.writeHead(302, { Location: (enPath ? '/en' : '') + '/login.html' });
       return res.end();
     }
   }
