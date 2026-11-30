@@ -501,6 +501,109 @@
   #vSplit { display: block; }
   #vBox #vSide { position: static; box-shadow: none; border: 1px solid #e3eaf6; background: #f8fbff; border-radius: 18px; padding: 18px 20px; margin: 4px 0 20px; }
   #vBox #vSide > * { max-width: none; }
+
+  /* azure label instead of a dot: in the side menu a clear label; on an icon-only gear a dot with a title */
+  header .needs::after { content: "אז׳ור לא מחובר"; position: static; width: auto; height: auto; display: inline-block; background: var(--bad-bg); color: var(--bad); font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-inline-start: 8px; }
+  header .gearbtn.needs::after { content: "הגדרות · אז׳ור לא מחובר"; background: none; color: var(--bad); font-size: 15px; font-weight: 600; padding: 0; margin: 0; }
+
+  /* project tabs in the side menu, under its name */
+  header .projnav { margin: 2px 0 10px; padding-inline-start: 12px; border-inline-start: 2px solid #e3e9f5; }
+  header .projnav .pname { display: block; color: var(--brand); font-size: 16px; padding: 10px 22px 6px; }
+  header .projnav nav.tabs { gap: 2px; }
+  header .projnav nav.tabs button { font-size: 15px; padding: 11px 20px; }
+  header #pTabs .gearbtn::after { content: "הגדרות הפרויקט"; }
+  header #pTabs .gearbtn.needs::after { content: "הגדרות הפרויקט · אז׳ור לא מחובר"; }
+
+  /* the gear items carry their name as text; the "Azure not connected" label is a real element */
+  header .gearbtn::after, header .gearbtn.needs::after, header .needs::after { content: none !important; }
+  header .gearbtn .glabel { font-size: 16px; font-weight: 500; font-family: inherit; }
+  .azpill { background: var(--bad-bg); color: var(--bad); font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-inline-start: 8px; white-space: nowrap; font-family: inherit; }
+  header .gearbtn { font-size: 16px; } header .gearbtn .glabel { font-size: inherit; font-weight: 400; }
+  header .projnav .gearbtn { font-size: 15px; padding: 11px 20px; border-top: 0; margin-top: 0; }
+
+  /* projects as folders */
+  header .pfolders { display: grid; gap: 2px; margin: 2px 0 8px; padding-inline-start: 12px; border-inline-start: 2px solid #e3e9f5; }
+  header .pfolder { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; text-align: right; font: inherit; font-size: 15px; color: #1f2430; padding: 10px 18px; cursor: pointer; border-top-left-radius: 14px; border-bottom-left-radius: 14px; }
+  header .pfolder:hover { background: #f4f6f9; }
+  header .pfolder.open { color: var(--brand); font-weight: 700; }
+  header .pfolders .projnav { margin: 0 0 6px; }
+
+  /* ===== user menu (top left, like the site) ===== */
+  #userMenu { position: fixed; top: 14px; left: 22px; z-index: 40; }
+  #umBtn { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e6eaf2; border-radius: 999px; padding: 5px 14px 5px 6px; font: inherit; cursor: pointer; box-shadow: 0 6px 18px rgba(30, 50, 120, .08); }
+  #umBtn:hover { border-color: #c9d6f2; }
+  .um-av { width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .um-txt { display: grid; text-align: right; line-height: 1.15; }
+  .um-txt b { font-size: 14px; color: var(--ink); }
+  .um-txt small { font-size: 11.5px; color: var(--ok); }
+  .um-arrow { color: var(--muted); font-size: 12px; }
+  #umBtn.warn .um-av { box-shadow: 0 0 0 3px var(--bad-bg), 0 0 0 4px var(--bad); }
+  #umDrop { position: absolute; top: calc(100% + 8px); left: 0; min-width: 250px; background: #fff; border: 1px solid #e6eaf2; border-radius: 16px; box-shadow: 0 16px 40px rgba(30, 50, 120, .16); padding: 8px; display: grid; gap: 2px; }
+  .um-head { padding: 10px 12px; border-bottom: 1px solid #eef1f6; margin-bottom: 4px; display: grid; gap: 2px; }
+  .um-item { display: flex; align-items: center; gap: 10px; width: 100%; background: transparent; border: 0; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; color: #1f2430; cursor: pointer; text-align: right; }
+  button.um-item:hover { background: #f4f6f9; }
+  .um-out { color: var(--muted); border-top: 1px solid #eef1f6; border-radius: 0 0 10px 10px; margin-top: 4px; }
+  .um-lang:empty { display: none; }
+  .um-lang .seg { width: 100%; }
+  main { margin-top: 74px; }
+  /* what moved into the user menu leaves the side menu */
+  header #meChip, header #logoutBtn, header #uiLang, header .gearbtn[data-v="settings"], header #gTabs > [data-g="settings"] { display: none !important; }
+
+  /* tabs end in a straight line where the white box starts (no blue running into it, no curves) */
+  .tabband { background: #eaf1fd !important; }
+  .tabband > button:has(+ button.on), .tabband > button.on + button { border-end-end-radius: 0 !important; border-end-start-radius: 0 !important; }
+
+  /* ===== one look for every agent card, in shades of blue ===== */
+  #v-agents .agent, #agRecent > details { background: #fff; border: 1px solid #e3eaf6 !important; border-inline-start: 6px solid #4f86ff !important; border-radius: 16px !important; padding: 14px 18px !important; margin-bottom: 12px !important; box-shadow: 0 4px 14px rgba(30, 60, 140, .05); }
+  #v-agents .agent.agprod { border-inline-start-color: #1e3a8a !important; }
+  #v-agents .agent.agdev { border-inline-start-color: #0057ff !important; }
+  #v-agents .agrep.agent { border-inline-start-color: #7aa7ff !important; }
+  #agRecent > details { border-inline-start-color: #a9c4ff !important; }
+  #agRecent > details > summary { cursor: pointer; }
+  #v-agents .agent .pill.passed { background: #e8f0ff; color: #0047d6; }
+  #v-agents .agent .pill.gray { background: #f1f4f9; color: #5b6275; }
+  #v-agents .agent b { color: #13204a; }
+  #v-agents .stpill.blue { background: #e8f0ff; color: #0047d6; } #v-agents .stpill.gray { background: #f1f4f9; color: #5b6275; }
+
+  /* user menu: narrower, blue */
+  #umBtn { gap: 8px; padding: 3px 10px 3px 4px; border-color: #dbe5fb; box-shadow: 0 4px 14px rgba(0, 70, 200, .08); }
+  .um-av { width: 30px; height: 30px; font-size: 13px; background: linear-gradient(135deg, #0057ff, #3b8bff); }
+  .um-txt b { font-size: 13px; color: #13204a; } .um-txt small { font-size: 11px; color: #0a8f5a; }
+  #umBtn.warn .um-av { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--bad); }
+  #umDrop { min-width: 0; width: 210px; padding: 6px; border-color: #dbe5fb; border-radius: 14px; box-shadow: 0 12px 30px rgba(0, 60, 180, .14); }
+  .um-head { padding: 8px 10px 10px; border-bottom-color: #e8eefb; }
+  .um-head b { font-size: 13px; color: #13204a; word-break: break-all; }
+  .um-head .notes { justify-self: start; background: #e8f0ff; color: #0047d6; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+  .um-item { font-size: 14px; padding: 8px 10px; color: #1f2a4d; }
+  button.um-item:hover { background: #eef4ff; color: var(--brand); }
+  .um-item .azpill { font-size: 10.5px; padding: 1px 7px; margin-inline-start: auto; }
+  .um-lang { padding: 4px 6px; }
+  .um-lang .seg { background: #eef3fd; padding: 3px; border-radius: 10px; }
+  .um-lang .seg button { padding: 4px 10px; font-size: 13px; border-radius: 8px; flex: 1; }
+  .um-lang .seg button.on { background: var(--brand); color: #fff; box-shadow: none; }
+  .um-out { color: #5b6684; border-top-color: #e8eefb; }
+  .um-out:hover { color: var(--bad) !important; background: #fff4f4 !important; }
+
+  /* no general tasks (tasks live in each project) and no site scan in the menu; the code stays */
+  header #gTabs > [data-g="tasks"], #pTabs [data-v="pages"] { display: none !important; }
+
+  /* no red ring on the picture: the Azure warning is only inside the menu */
+  #umBtn.warn .um-av { box-shadow: none !important; }
+  .um-head .notes:empty { display: none; }
+
+  /* user button: only the round letter (the name is inside the menu) */
+  #umBtn { padding: 0; border: 0; background: transparent; box-shadow: none; }
+  #umBtn .um-txt, #umBtn .um-arrow { display: none; }
+  #umBtn .um-av { width: 40px; height: 40px; font-size: 16px; box-shadow: 0 4px 14px rgba(0, 70, 200, .25); border: 2px solid #fff; }
+  #umBtn:hover .um-av { filter: brightness(1.08); }
+
+  /* manager and sign-out on the left */
+  .um-head .notes { justify-self: end; }
+  .um-out { justify-content: flex-end; }
+
+  /* users table: everything in the middle of the row */
+  #v-users table td, #v-users table th { vertical-align: middle; padding-top: 12px; padding-bottom: 12px; }
+  #v-users table select { margin: 0; padding: 8px 12px; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 </head>
@@ -522,6 +625,16 @@
   <span class="chip" id="meChip" title="המשתמש שנכנס">👤 …</span>
   <button class="btn mini ghost" id="logoutBtn" type="button">יציאה</button>
 </header>
+<div id="userMenu" class="no-print">
+  <button type="button" id="umBtn" aria-haspopup="true"><span class="um-av" id="umAv">👤</span><span class="um-txt"><b id="umName">…</b><small>● מחובר</small></span><span class="um-arrow">▾</span></button>
+  <div id="umDrop" hidden>
+    <div class="um-head"><b id="umFull">…</b><span class="notes" id="umRole"></span></div>
+    <button type="button" class="um-item" id="umSettings">⚙️ <span>הגדרות</span></button>
+    <div class="um-item um-lang" id="umLang"></div>
+    <button type="button" class="um-item um-out" id="umOut">⎋ <span>התנתקות</span></button>
+  </div>
+</div>
+
 <!-- Inside a project: its name and its own tabs. -->
 <div class="pbar" id="pBar" hidden>
   <a href="/#projects" class="pback" title="חזרה לכל הפרויקטים">→ כל הפרויקטים</a>
@@ -935,7 +1048,7 @@
   <div class="view" id="v-users">
     <section class="card">
       <h2>👥 ניהול משתמשים</h2>
-      <p class="sub">מי יכול להיכנס למערכת. <b>מנהל</b> יכול לנהל משתמשים, <b>משתמש</b> יכול לעבוד בכל השאר. לכל משתמש יש כספת סיסמאות משלו, מוצפנת בסיסמה שלו.</p>
+      <p class="sub">מי יכול להיכנס למערכת. <b>מנהל</b> יכול לעשות הכול, כולל ניהול משתמשים. <b>בודק</b> עובד בכל המסכים, אבל לא רואה את לשונית המשתמשים ולא יכול להוסיף, לשנות או למחוק משתמשים. לכל משתמש יש כספת סיסמאות משלו, מוצפנת בסיסמה שלו.</p>
       <table>
         <thead><tr><th>שם משתמש</th><th>הרשאה</th><th>נוצר</th><th></th></tr></thead>
         <tbody id="usersRows"></tbody>
@@ -946,7 +1059,7 @@
       <div class="row">
         <input id="nuName" placeholder="שם משתמש (באנגלית)" autocomplete="off" style="max-width:220px" dir="ltr">
         <input type="password" id="nuPass" placeholder="סיסמה ראשונית (8 תווים לפחות)" autocomplete="new-password" style="max-width:260px" dir="ltr">
-        <select id="nuRole" style="width:auto"><option value="user">משתמש</option><option value="admin">מנהל</option></select>
+        <select id="nuRole" style="width:auto"><option value="user">בודק</option><option value="admin">מנהל</option></select>
         <button class="btn" id="nuAdd" type="button">הוספה</button>
       </div>
     </section>
@@ -1161,7 +1274,7 @@ function show(v) {
   curView = v;
   $$('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
   $$('#pTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (b.dataset.also || '').split(' ').includes(v)));
-  $$('#gTabs button').forEach(b => b.classList.toggle('on', !PROJECT_ID && b.dataset.g === v));
+  $$('#gTabs > button').forEach(b => b.classList.toggle('on', !PROJECT_ID && b.dataset.g === v));
   const h = PROJECT_ID ? `#p=${PROJECT_ID}/${v}` : '#' + v;
   if (location.hash !== h) history.replaceState(null, '', h);
   onShow[v]?.();
@@ -1197,7 +1310,13 @@ async function loadAzure() {
   chip.textContent = s.connected ? 'אז׳ור · ' + s.user.name : 'אז׳ור לא מחובר';
   chip.classList.toggle('ok', s.connected);
   // אז׳ור not connected: a red dot on the settings gear, seen from every screen.
-  document.querySelectorAll('.gearbtn, [data-g="settings"]').forEach(b => { b.classList.toggle('needs', !s.connected); if (!s.connected) b.title = 'הגדרות · אז׳ור לא מחובר'; });
+  document.querySelectorAll('header .gearbtn, header [data-g="settings"]').forEach(b => {
+    if (b.closest('#pTabs')) return; // the project settings: no second label
+    let p = b.querySelector('.azpill');
+    if (!s.connected && !p) b.insertAdjacentHTML('beforeend', '<span class="azpill">אז׳ור לא מחובר</span>');
+    if (s.connected) p?.remove();
+    b.title = s.connected ? '' : 'הגדרות · אז׳ור לא מחובר';
+  });
   $('#azState').innerHTML = s.connected
     ? `<div class="alert ok">✔ מחוברת לאז׳ור בתור <b>${esc(s.user.name)}</b> ${s.user.email ? '(' + esc(s.user.email) + ')' : ''}</div>`
     : `<div class="alert warn">עדיין לא מחוברת לאז׳ור. ${esc(s.reason || '')}</div>`;
@@ -2147,6 +2266,12 @@ async function loadAgents() {
 }
 let agTab = 'mine';
 const agOpen = new Set(); // presets whose settings are open
+// What each tools agent does, in one short sentence.
+const AG_SHORT = {
+  task: 'בודק משימה אחת לפי מספר: מריץ את הבדיקה שלה ומראה מה עבר ומה נכשל',
+  nudge: 'מכין לכל מפתחת הודעה עם המשימות שמחכות לה, כטיוטה בסלאק (לא שולח)',
+  triage: 'עובר על הבדיקות שנכשלו ומסביר לכל אחת אם זה באג, תקלה בסביבה או בדיקה שצריך לעדכן',
+};
 function showAgTab(t) {
   agTab = t;
   $$('#agTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -2160,7 +2285,7 @@ function renderAgents() {
   $('#agList').innerHTML = presetCards(agList.find(a => a.key === 'sweep') || { icon: '📋', can: '' }, busy);
   $('#agMore').innerHTML = agList.filter(a => a.key !== 'sweep').map(a => `<div class="agent" style="border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px">
     <div class="row" style="gap:8px;align-items:center">
-      <b style="font-size:15px">${a.icon} ${esc(a.name)}</b><span class="notes" title="${esc(a.can)}">ℹ️</span>
+      <b style="font-size:15px">${a.icon} ${esc(a.name)}</b><span class="notes">${esc(AG_SHORT[a.key] || a.can || "")}</span>
       <span style="flex:1"></span>
       ${a.input === 'ids' ? `<input id="agIds-${a.key}" inputmode="numeric" placeholder="מספר משימה, למשל 1234" style="max-width:200px">` : ''}
       <div class="seg" id="agEnv-${a.key}"${['triage', 'nudge'].includes(a.key) ? ' hidden' : ''}><button type="button" data-env="dev" class="on">DEV</button><button type="button" data-env="prod">ייצור</button></div>
@@ -2212,10 +2337,10 @@ function presetCards(a, busy) {
   return list.map((p, i) => {
     const open = agOpen.has(i);
     const which = [p.untagged ? 'בלי תגית' : '', ...p.tags.map(t => `"${esc(t)}"`), p.extra?.trim() ? `משימות ${esc(p.extra.trim())}` : ''].filter(Boolean).join(' + ') || '<span style="color:var(--bad)">לא נבחרו משימות</span>';
-    return `<div class="agent" data-preset="${i}" style="border:1px solid var(--line);border-inline-start:6px solid ${ENV_COLOR[p.env] || 'var(--line)'};border-radius:12px;padding:10px 14px;margin-bottom:10px">
+    return `<div class="agent ${p.env === 'prod' ? 'agprod' : 'agdev'}" data-preset="${i}" style="border:1px solid var(--line);border-inline-start:6px solid ${ENV_COLOR[p.env] || 'var(--line)'};border-radius:12px;padding:10px 14px;margin-bottom:10px">
     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
       <b style="font-size:15px">${a.icon} ${esc(p.name)}</b>
-      <span class="pill" style="background:${p.env === 'prod' ? '#fff0e6' : 'var(--ok-bg)'};color:${ENV_COLOR[p.env]}">${p.env === 'prod' ? 'ייצור' : 'DEV'}</span>
+      <span class="pill" style="background:${p.env === 'prod' ? '#e6ebfa' : '#e8f0ff'};color:${p.env === 'prod' ? '#1e3a8a' : '#0057ff'}">${p.env === 'prod' ? 'ייצור' : 'DEV'}</span>
       <span class="notes">${presetExplain(p, which)}</span>
       <span class="pill ${p.daily.on ? 'passed' : 'gray'}">⏰ ${p.daily.on ? `${daysText(p.daily.days)} · ${esc(p.daily.at)}` : 'רק ידני'}</span>
       <span style="flex:1"></span>
@@ -3338,6 +3463,13 @@ $('#repPrint').onclick = () => window.print();
     if (!opened) return goFresh('#projects');
     curProject = (await api('/api/projects')).find(p => p.id === PROJECT_ID) || null;
     $('#pName').textContent = '📁 ' + (curProject?.name || '');
+    // The project's tabs go into the side menu, under its folder (no bar on top).
+    const pn = document.createElement('div'); pn.className = 'projnav';
+    pn.append($('#pTabs'));
+    $('#pName').remove();
+    projectFolders(pn);
+    $('#gTabs [data-g=tasks]').hidden = true; // the project has its own tasks tab
+    $('#pBar').hidden = true;
     LANGS = (curProject?.langs || []).map(l => [l, LANG_HE[l] || l]);
     runLangs = runLangs.filter(l => LANGS.some(([k]) => k === l));
     document.title = (curProject?.name || 'פרויקט') + ' · QA AI Platform';
@@ -3475,7 +3607,7 @@ async function loadUsers() {
   const list = await api('/api/me/users').catch(e => (toast('⚠️ ' + e.message, 4000), []));
   $('#usersRows').innerHTML = list.map(u => `<tr data-uid="${esc(u.id)}">
     <td dir="ltr" style="text-align:right"><b>${esc(u.username)}</b>${u.id === meUser.id ? ' <span class="pill gray">המשתמש שלך</span>' : ''}</td>
-    <td><select data-role style="width:auto"><option value="user" ${u.role === 'user' ? 'selected' : ''}>משתמש</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>מנהל</option></select></td>
+    <td><select data-role style="width:auto"><option value="user" ${u.role === 'user' ? 'selected' : ''}>בודק</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>מנהל</option></select></td>
     <td class="notes">${u.createdAt ? new Date(u.createdAt).toLocaleDateString('he-IL') : ''}</td>
     <td style="white-space:nowrap"><button class="btn mini ghost" data-reset type="button">🔑 סיסמה חדשה</button>
       ${u.id === meUser.id ? '' : '<button class="btn mini danger" data-del type="button">🗑️ מחיקה</button>'}</td></tr>`).join('');
@@ -3582,7 +3714,7 @@ function renderAgReports() {
   if (!repSched) { box.innerHTML = LOADING('טוען…'); return; }
   box.innerHTML = Object.entries(repSched.kinds).map(([k, name]) => {
     const s = repSched.sched[k], last = repSched.made.find(m => m.kind === k);
-    return `<div class="agrep"><b>📊 ${esc(name)}</b><span class="stpill ${s.on ? 'blue' : 'gray'}">${esc(schedText(k, s))}</span>
+    return `<div class="agrep agent"><b>📊 ${esc(name)}</b><span class="stpill ${s.on ? 'blue' : 'gray'}">${esc(schedText(k, s))}</span>
       <span class="notes">${last ? 'הופק לאחרונה ' + agWhen(last.at) : 'עוד לא הופק אוטומטית'}</span><span style="flex:1"></span>
       ${last ? `<button type="button" class="btn mini ghost" data-agmade="${esc(last.id)}">📄 לפתוח את האחרון</button>` : ''}
       <button type="button" class="btn mini" data-agrep="${k}">⚙️ להגדיר מתי</button></div>`;
@@ -3642,6 +3774,51 @@ async function loadHome() {
 $('#hActs').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
 onShow.home = loadHome;
 if (curView === 'home') loadHome();
+
+// The gear items in the side menu: an icon and a name.
+document.querySelectorAll('.gearbtn').forEach(b => { if (!b.querySelector('.glabel')) b.innerHTML = '⚙️ <span class="glabel">' + (b.closest('#pTabs') ? 'הגדרות הפרויקט' : 'הגדרות') + '</span>'; });
+
+/* ---------- projects as folders in the side menu ---------- */
+async function projectFolders(openNav) {
+  const list = await api('/api/projects').catch(() => []);
+  const box = document.createElement('div'); box.className = 'pfolders';
+  list.forEach(p => {
+    const open = p.id === PROJECT_ID;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pfolder' + (open ? ' open' : '');
+    b.innerHTML = `<span>${open ? '📂' : '📁'}</span> <span>${esc(p.name)}</span>`;
+    b.title = open ? 'לסגור / לפתוח את הרשימה של הפרויקט' : 'לפתוח את הפרויקט';
+    b.onclick = () => { if (!open) return openProject(p.id, 'home'); openNav.hidden = !openNav.hidden; b.querySelector('span').textContent = openNav.hidden ? '📁' : '📂'; };
+    box.append(b);
+    if (open && openNav) box.append(openNav);
+  });
+  $('#gTabs [data-g=projects]').after(box);
+}
+if (!PROJECT_ID) projectFolders(null);
+
+/* ---------- the user menu (top left) ---------- */
+(() => {
+  const drop = $('#umDrop'), btn = $('#umBtn');
+  btn.onclick = (e) => { e.stopPropagation(); drop.hidden = !drop.hidden; };
+  document.addEventListener('click', (e) => { if (!e.target.closest('#userMenu')) drop.hidden = true; });
+  $('#umSettings').onclick = () => { drop.hidden = true; show('settings'); };
+  $('#umOut').onclick = () => $('#logoutBtn').click();
+  const lang = document.getElementById('uiLang'); if (lang) $('#umLang').append(lang);
+  const sync = () => {
+    const u = typeof meUser !== 'undefined' ? meUser : null;
+    const name = u?.username || '';
+    $('#umName').textContent = name ? name.split('@')[0] : '…';
+    $('#umFull').textContent = name || '…'; btn.title = name;
+    $('#umRole').textContent = u?.role === 'admin' ? 'מנהל' : ''; // only an admin sees a role
+    $('#umAv').textContent = name ? name.split('@')[0].split(/[._\s-]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() : '👤';
+    // Azure not connected: a red ring on the picture, and the label next to "הגדרות" in the menu
+    const off = !!document.querySelector('header .azpill');
+    btn.classList.toggle('warn', off);
+    const pill = $('#umSettings .azpill');
+    if (off && !pill) $('#umSettings').insertAdjacentHTML('beforeend', '<span class="azpill">אז׳ור לא מחובר</span>');
+    if (!off && pill) pill.remove();
+  };
+  sync(); setInterval(sync, 1500);
+})();
 </script>
 </body>
 </html>
