@@ -6,8 +6,17 @@
 const store = require('./store');
 const c = require('./crypto');
 
-const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
+const SESSION_IDLE_MS = 30 * 24 * 60 * 60 * 1000; // signed in for 30 days without use
 const sessions = new Map(); // sid -> { userId, dataKey, seen }
+// Kept on disk too (only a hash of the id, never the vault key), so a restart of the server does not sign anyone out.
+const nodeCrypto = require('crypto');
+const sidHash = (sid) => nodeCrypto.createHash('sha256').update(String(sid)).digest('hex');
+function keepSession(sid, userId) {
+  store.update('sessions', [], (all) => [...all.filter((x) => Date.now() - x.seen < SESSION_IDLE_MS && x.h !== sidHash(sid)), { h: sidHash(sid), userId, seen: Date.now() }]);
+}
+function dropSession(sid) {
+  store.update('sessions', [], (all) => all.filter((x) => x.h !== sidHash(sid)));
+}
 const failures = new Map(); // username -> [timestamps]
 const MAX_FAILS = 5;
 const FAIL_WINDOW_MS = 10 * 60 * 1000;
@@ -65,11 +74,17 @@ async function login(username, password) {
 function startSession(user, dataKey) {
   const sid = c.token();
   sessions.set(sid, { userId: user.id, dataKey, seen: Date.now() });
+  keepSession(sid, user.id);
   return { sid, user: publicUser(user) };
 }
 
 function session(sid) {
-  const s = sid && sessions.get(sid);
+  let s = sid && sessions.get(sid);
+  // After a restart: a session kept on disk is taken back (without the vault key).
+  if (!s && sid) {
+    const kept = store.read('sessions', []).find((x) => x.h === sidHash(sid) && Date.now() - x.seen < SESSION_IDLE_MS);
+    if (kept) { s = { userId: kept.userId, dataKey: null, seen: kept.seen }; sessions.set(sid, s); }
+  }
   if (!s) return null;
   if (Date.now() - s.seen > SESSION_IDLE_MS) {
     sessions.delete(sid);
@@ -77,11 +92,13 @@ function session(sid) {
   }
   const user = users().find((u) => u.id === s.userId);
   if (!user) return null;
+  // the time it was last used, on disk at most once an hour
+  if (Date.now() - s.seen > 60 * 60 * 1000) keepSession(sid, s.userId);
   s.seen = Date.now();
   return { ...s, user };
 }
 
-const logout = (sid) => sessions.delete(sid);
+const logout = (sid) => { sessions.delete(sid); dropSession(sid); };
 
 async function changePassword(sess, current, next) {
   if (!(await c.verifyPassword(current, sess.user.pass))) throw new AuthError('BAD_PASSWORD', 401);

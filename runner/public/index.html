@@ -652,6 +652,77 @@
   #langMini button:hover { opacity: 1; }
   #langMini svg { border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
   #umDrop .um-lang { display: none !important; }
+
+  /* the language switch: only the chosen language; a click opens a small list */
+  #langMini { position: relative; padding: 3px; }
+  #langMini > button:not(.on) { display: none; }
+  #langMini > button.on { background: transparent; opacity: 1; padding: 5px 8px; }
+  #langMini > button.on::after { content: '▾'; font-size: 10px; color: var(--muted); margin-inline-start: 6px; vertical-align: middle; line-height: 16px; }
+  #langList { position: absolute; top: calc(100% + 6px); inset-inline-start: 0; background: #fff; border: 1px solid #dbe5fb; border-radius: 12px; box-shadow: 0 12px 30px rgba(0, 60, 180, .14); padding: 4px; display: grid; gap: 2px; min-width: 130px; z-index: 5; }
+  #langList button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 7px 10px; border-radius: 8px; font: inherit; font-size: 14px; color: #1f2a4d; cursor: pointer; text-align: start; }
+  #langList button:hover { background: #eef4ff; }
+  #langList button.cur { background: #eaf1ff; font-weight: 600; }
+  #langList button { opacity: 1 !important; }
+
+  /* ===== overview: waiting, activity, failed now, areas ===== */
+  .hgrid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
+  @media (max-width: 1100px) { .hgrid { grid-template-columns: 1fr; } }
+  .wait3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .wcard { border: 0; border-radius: 18px; padding: 16px 18px; text-align: start; cursor: pointer; font: inherit; color: #fff; display: grid; gap: 4px; box-shadow: 0 8px 20px rgba(0, 40, 140, .12); transition: transform .15s; }
+  .wcard:hover { transform: translateY(-2px); }
+  .wcard b { font-size: 34px; line-height: 1; }
+  .wcard span { font-size: 14px; opacity: .95; }
+  .wcard small { font-size: 12px; opacity: .8; }
+  .wcard.dev { background: linear-gradient(135deg, #0057ff, #3b8bff); }
+  .wcard.prod { background: linear-gradient(135deg, #4c1d95, #7c3aed); }
+  .wcard.stale { background: linear-gradient(135deg, #b45309, #f59e0b); }
+  .acttab { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .acttab th, .acttab td { padding: 10px 12px; text-align: center; border-bottom: 1px solid #eef1f6; }
+  .acttab th { font-size: 13px; color: var(--muted); font-weight: 600; background: #f7f9fc; }
+  .acttab th:first-child, .acttab td:first-child { text-align: start; }
+  .acttab td b { font-size: 22px; }
+  .acttab .op { color: #0057ff; } .acttab .cl { color: #12805c; }
+  .frow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eef1f6; }
+  .frow:last-child { border-bottom: 0; }
+  .frow .fx { flex: 1; min-width: 0; }
+  .frow .fx b { display: block; }
+  .frow .notes { margin-top: 2px; }
+  .areas4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .acard { border-radius: 14px; padding: 12px 14px; border: 1px solid #eef1f6; background: #fff; display: grid; gap: 6px; }
+  .acard b { font-size: 24px; }
+  .acard .bar { height: 6px; border-radius: 99px; background: #eef1f6; overflow: hidden; }
+  .acard .bar i { display: block; height: 100%; border-radius: 99px; }
+  .acard.ok b { color: #12805c; } .acard.ok .bar i { background: #22a06b; }
+  .acard.mid b { color: #b45309; } .acard.mid .bar i { background: #f59e0b; }
+  .acard.bad b { color: #c62828; } .acard.bad .bar i { background: #e5484d; }
+
+  /* content fills the screen: less empty space at the sides */
+  main { max-width: 1640px; margin: 72px auto 28px; padding: 0 28px; }
+  .view { gap: 18px; }
+
+  /* language button: a round circle like the user button, no arrow */
+  #langMini { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 4px 14px rgba(0, 70, 200, .18); background: #fff; display: grid; place-items: center; }
+  #langMini > button.on { width: 100%; height: 100%; padding: 0; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
+  #langMini > button.on::after { content: none !important; }
+  #langMini > button.on svg { width: 30px; height: 30px; border-radius: 50%; box-shadow: none; object-fit: cover; }
+  #langList { top: calc(100% + 8px); }
+  html:not([dir="ltr"]) #langList { inset-inline-start: auto; left: 0; right: auto; }
+  html[dir="ltr"] #langList { inset-inline-start: auto; right: 0; left: auto; }
+
+  .vchoose { flex-wrap: wrap; margin-bottom: 4px; }
+  #vWhere:empty { display: none; }
+
+  /* opening a bug: two choice cards */
+  .bchoose { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 6px 0 4px; }
+  .bway { display: flex; align-items: center; gap: 14px; text-align: start; border: 2px solid #e3eaf6; background: #fff; border-radius: 18px; padding: 16px 18px; cursor: pointer; font: inherit; transition: .15s; }
+  .bway:hover { border-color: #9dbbff; box-shadow: 0 6px 18px rgba(0, 70, 200, .08); }
+  .bway .ic { font-size: 28px; }
+  .bway b { display: block; font-size: 17px; color: #13204a; }
+  .bway small { display: block; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  .bway.on { border-color: var(--brand); background: #f3f7ff; box-shadow: 0 6px 18px rgba(0, 87, 255, .12); }
+  #bwAi { margin-top: 14px; }
+  #v-bug .ordiv { display: none !important; }
+  @media (max-width: 800px) { .bchoose { grid-template-columns: 1fr; } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 </head>
@@ -689,13 +760,13 @@
   <a href="/#projects" class="pback" title="חזרה לכל הפרויקטים">→ כל הפרויקטים</a>
   <b class="pname" id="pName">📁 …</b>
   <nav class="tabs" id="pTabs">
-    <button data-v="home">📈 סקירה</button>
-    <button data-v="tasks">📋 משימות</button>
     <button data-v="verify" data-also="bug">🐞 באגים</button>
+    <button data-v="tasks">📋 משימות</button>
     <button data-v="agents">🤖 סוכנים</button>
+    <button data-v="reports">📊 דוחות</button>
+    <button data-v="home">📈 סקירה</button>
     <button data-v="runs" data-also="record">🧪 בדיקות אוטומטיות</button>
     <button data-v="pages">🔎 סריקת אתר</button>
-    <button data-v="reports">📊 דוחות</button>
     <button data-v="psettings" class="gearbtn" title="הגדרות הפרויקט" aria-label="הגדרות הפרויקט">⚙️</button>
   </nav>
 </div>
@@ -704,6 +775,16 @@
   <!-- ================= runs ================= -->
   <!-- ================= overview ================= -->
   <div class="view" id="v-home">
+    <div class="hgrid">
+      <section class="card">
+        <h2>📌 מה מחכה לי</h2>
+        <div class="wait3" id="hWait"></div>
+      </section>
+      <section class="card">
+        <h2>📈 הפעילות שלי</h2>
+        <div id="hAct"></div>
+      </section>
+    </div>
     <section class="card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><h2 style="margin:0">📈 סקירה</h2><span class="notes" id="hWhen"></span></div>
       <div class="kpis4" id="hKpis"></div>
@@ -720,6 +801,16 @@
       <h2>אחוז ההצלחה ב-20 הריצות האחרונות</h2>
       <p class="sub">כל עמודה היא ריצה אחת, מהישנה (משמאל) לחדשה (מימין). מעבר עם העכבר מראה את הפרטים.</p>
       <div id="hChart" style="position:relative"></div>
+    </section>
+    <section class="card">
+      <h2>❌ בדיקות שנכשלו עכשיו</h2>
+      <p class="sub">מהריצה האחרונה. לכל בדיקה ההסבר למה נכשלה, וכפתור לפתיחת באג.</p>
+      <div id="hFail"></div>
+    </section>
+    <section class="card">
+      <h2>🗺️ מצב לפי אזור</h2>
+      <p class="sub">אחוז ההצלחה של כל אזור בריצה האחרונה: ירוק 90% ומעלה, כתום 60%–89%, אדום מתחת.</p>
+      <div class="areas4" id="hAreas"></div>
     </section>
     <section class="card">
       <h2>ריצות אחרונות</h2>
@@ -1241,8 +1332,28 @@ function need(el, msg) {
 }
 function toast(t, ms = 4000) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); }
 /* ---------- the open project ---------- */
-function hashProject() { return (location.hash.match(/^#p=([\w-]+)/) || [])[1]; }
-function hashView() { const m = location.hash.match(/^#p=[\w-]+\/?(\w*)/); return m ? m[1] : location.hash.slice(1); }
+// The project in the address: "#toolshop/home" (its name, then the page), or the old "#p=<id>/home".
+const slugOf = (name) => String(name || '').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+function projectSlugs(refresh) {
+  let map = {};
+  try { map = JSON.parse(localStorage.getItem('qa-pslugs') || '{}'); } catch {}
+  if (refresh || !Object.keys(map).length) {
+    try {
+      const x = new XMLHttpRequest(); x.open('GET', '/api/projects', false); x.send();
+      if (x.status === 200) { map = {}; JSON.parse(x.responseText).forEach(p => { map[slugOf(p.name)] = p.id; }); localStorage.setItem('qa-pslugs', JSON.stringify(map)); }
+    } catch {}
+  }
+  return map;
+}
+function hashProject() {
+  const old = location.hash.match(/^#p=([\w-]+)/); if (old) return old[1];
+  const m = location.hash.match(/^#([^\/#=]+)\/(\w*)$/); if (!m) return undefined;
+  const slug = decodeURIComponent(m[1]);
+  return projectSlugs()[slug] || projectSlugs(true)[slug];
+}
+function hashView() { const m = location.hash.match(/^#p=[\w-]+\/?(\w*)/) || location.hash.match(/^#[^\/#=]+\/(\w*)$/); return m ? m[1] : location.hash.slice(1); }
+// The project's name in the address (once the project is known); before that its id.
+const projectHash = () => { const n = typeof curProject !== 'undefined' && curProject?.name; const slug = n ? slugOf(n) : Object.entries(projectSlugs()).find(([, id]) => id === PROJECT_ID)?.[0]; return slug ? encodeURIComponent(slug) : 'p=' + PROJECT_ID; };
 // Fixed for the life of the page: opening another project loads the page again, so nothing is left from the last one.
 const PROJECT_ID = hashProject() || null;
 let curProject = null; // the open project (its settings), loaded at start
@@ -1292,7 +1403,7 @@ function segSet(sel, attr, val) { $$(sel + ' button').forEach(b => b.classList.t
 /* ---------- tabs ---------- */
 // Outside a project: the projects, all my tasks, users and settings. Inside one: its own screens.
 const GLOBAL_VIEWS = ['projects', 'tasks', 'users', 'settings', 'bug', 'verify']; // bug / verify: opened from a task
-const PROJECT_VIEWS = ['home', 'runs', 'pages', 'tasks', 'bug', 'verify', 'record', 'agents', 'reports', 'psettings', 'settings'];
+const PROJECT_VIEWS = ['verify', 'home', 'runs', 'pages', 'tasks', 'bug', 'verify', 'record', 'agents', 'reports', 'psettings', 'settings'];
 const VIEWS = PROJECT_ID ? PROJECT_VIEWS : GLOBAL_VIEWS;
 const onShow = { projects: () => loadProjects(), psettings: () => { renderProjectEdit(); loadLoginState(); }, pages: () => { const f = $('#aqFrame'); if (!f.src) f.src = '/aq/?project=' + encodeURIComponent(PROJECT_ID); }, users: () => loadUsers(), agents: () => loadAgents(), record: () => { setRecEnv(recEnv); loadRecordings(); }, tasks: () => !tasksLoaded && loadTasks(), bug: () => { fillTeam($('#bAssignee'), $('#bAssignee').value); fillSprints(); }, settings: () => { loadAzure(); loadLoginState(); } };
 async function loadLoginState() {
@@ -1324,7 +1435,7 @@ function show(v) {
   $$('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
   $$('#pTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (b.dataset.also || '').split(' ').includes(v)));
   $$('#gTabs > button').forEach(b => b.classList.toggle('on', !PROJECT_ID && b.dataset.g === v));
-  const h = PROJECT_ID ? `#p=${PROJECT_ID}/${v}` : '#' + v;
+  const h = PROJECT_ID ? `#${projectHash()}/${v}` : '#' + v;
   if (location.hash !== h) history.replaceState(null, '', h);
   onShow[v]?.();
 }
@@ -1476,7 +1587,8 @@ const allPages = () => [];
 const allTags = () => Object.keys(runCtx.index || {}).sort();
 const fs = (title, inner, cols = 'grid3') => `<fieldset class="fs"><legend>${title}</legend><div class="${cols}">${inner}</div></fieldset>`;
 // An area's name and description (areas.json in the project's tests folder), in the language of the screen.
-const areaInfo = (t) => cfg?.areas?.[t] || null;
+// The test areas (names and what they check) come apart from the bug-report areas (site / dashboard).
+const areaInfo = (t) => cfg?.testAreas?.[t] || null;
 const areaLabel = (t) => { const a = areaInfo(t); const name = a && (window.QA_LANG === 'en' ? a.en || a.he : a.he || a.en); return name ? `<b>${esc(name)}</b> <span dir="ltr" class="notes">@${esc(t)}</span>` : `<span dir="ltr">@${esc(t)}</span>`; };
 const areaDesc = (t) => { const a = areaInfo(t); return a ? (window.QA_LANG === 'en' ? a.descEn || a.desc : a.desc || a.descEn) || '' : ''; };
 function renderRunSetup() {
@@ -3175,14 +3287,14 @@ $('#vSubmit').onclick = async () => {
 /* ---------- my tasks ---------- */
 let tasksLoaded = false;
 const GROUPS = [
-  ['prod', 'לבדוק בייצור', 'purple', 'נמצאו תקינים ב-DEV, או עלו לייצור וחזרו אלייך: לבדוק אותם בייצור'],
   ['dev', 'לבדוק ב-DEV', 'blue', 'המשימות שלך בלי תגית, או עם התגית dev'],
+  ['prod', 'לבדוק בייצור', 'purple', 'נמצאו תקינים ב-DEV, או עלו לייצור וחזרו אלייך: לבדוק אותם בייצור'],
   ['stale', 'פיתוח', 'orange', 'משימות שפתחת או שהעברת למפתחים, ולא עודכנו יותר מיומיים. כדאי להזכיר להם'],
   ['other', 'עוד משימות שלי', 'gray', 'המשימות שלך עם תגית אחרת (לא dev, prod או תקין ב DEV)'],
 ];
 let tasks = null, addKind = 'azure';
 // The chosen groups (several together; empty = all). tTab is the one new items go to.
-let tSel = (() => { try { const v = JSON.parse(localStorage.getItem('qa-tsel')); return Array.isArray(v) ? v : ['dev']; } catch { return ['dev']; } })();
+let tSel = ['dev']; // opening the screen: always "to check in DEV"
 let tTab = tSel[0] || 'dev';
 const saveSel = () => { tTab = tSel[0] || 'dev'; try { localStorage.setItem('qa-tsel', JSON.stringify(tSel)); } catch {} };
 const groupOf = (id) => GROUPS.find(([k]) => (tasks?.[k] || []).some(it => String(it.id) === String(id)))?.[0] || 'dev';
@@ -3206,8 +3318,8 @@ let taskSort = (() => { try { const v = JSON.parse(localStorage.getItem('qa-tsor
 function renderTasks() {
   const g = tasks;
   const all = !tSel.length, total = GROUPS.reduce((n, [k]) => n + g[k].length, 0);
-  $('#tTabs').innerHTML = `<button class="fpill ${all ? 'on' : ''}" data-tab="all"><span>הכל</span><b>${total}</b></button>` +
-    GROUPS.map(([k, t, c]) => `<button class="fpill ${c} ${tSel.includes(k) ? 'on' : ''}" data-tab="${k}" title="${esc(GROUPS.find(x => x[0] === k)[3])}"><span>${t}</span><b>${g[k].length}</b></button>`).join('');
+  $('#tTabs').innerHTML = GROUPS.map(([k, t, c]) => `<button class="fpill ${c} ${tSel.includes(k) ? 'on' : ''}" data-tab="${k}" title="${esc(GROUPS.find(x => x[0] === k)[3])}"><span>${t}</span><b>${g[k].length}</b></button>`).join('') +
+    `<button class="fpill ${all ? 'on' : ''}" data-tab="all"><span>הכל</span><b>${total}</b></button>`;
   const shown = all ? GROUPS.map(([k]) => k) : GROUPS.map(([k]) => k).filter(k => tSel.includes(k));
   $('#tSub').textContent = shown.length === 1 ? GROUPS.find(([k]) => k === shown[0])[3] : all ? 'כל המשימות שלך. אפשר לבחור כמה סטטוסים יחד.' : `מוצגות משימות מ-${shown.length} סטטוסים. לחיצה נוספת על סטטוס מורידה אותו.`;
   const items = shown.flatMap(k => g[k].map(it => [it, k]));
@@ -3511,6 +3623,8 @@ $('#repPrint').onclick = () => window.print();
     const opened = await api('/api/project/open', {}).catch(() => null);
     if (!opened) return goFresh('#projects');
     curProject = (await api('/api/projects')).find(p => p.id === PROJECT_ID) || null;
+    // the address gets the project name: #toolshop/home
+    if (curProject) { const v = hashView() || 'verify'; const h = `#${encodeURIComponent(slugOf(curProject.name))}/${v}`; if (location.hash !== h) history.replaceState(null, '', h); }
     $('#pName').textContent = '📁 ' + (curProject?.name || '');
     // The project's tabs go into the side menu, under its folder (no bar on top).
     const pn = document.createElement('div'); pn.className = 'projnav';
@@ -3836,7 +3950,7 @@ async function projectFolders(openNav) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pfolder' + (open ? ' open' : '');
     b.innerHTML = `<span>${open ? '📂' : '📁'}</span> <span>${esc(p.name)}</span>`;
     b.title = open ? 'לסגור / לפתוח את הרשימה של הפרויקט' : 'לפתוח את הפרויקט';
-    b.onclick = () => { if (!open) return openProject(p.id, 'home'); openNav.hidden = !openNav.hidden; b.querySelector('span').textContent = openNav.hidden ? '📁' : '📂'; };
+    b.onclick = () => { if (!open) return openProject(p.id, 'verify'); openNav.hidden = !openNav.hidden; b.querySelector('span').textContent = openNav.hidden ? '📁' : '📂'; };
     box.append(b);
     if (open && openNav) box.append(openNav);
   });
@@ -3876,6 +3990,107 @@ if (!PROJECT_ID) projectFolders(null);
 
 // the flags: the current language marked; a click moves to the other (the address changes, /en for English)
 document.querySelectorAll('#langMini [data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === (window.QA_LANG || 'he')); b.onclick = () => window.setQaLang && window.setQaLang(b.dataset.l); });
+
+// only the chosen language shows; a click opens the list of languages
+(() => {
+  const box = document.getElementById('langMini'); if (!box) return;
+  const cur = window.QA_LANG || 'he';
+  const names = { he: 'עברית', en: 'English' };
+  const list = document.createElement('div'); list.id = 'langList'; list.hidden = true;
+  box.querySelectorAll('[data-l]').forEach(b => {
+    const o = document.createElement('button'); o.type = 'button'; o.className = b.dataset.l === cur ? 'cur' : '';
+    o.innerHTML = b.innerHTML + '<span>' + names[b.dataset.l] + '</span>';
+    o.onclick = (e) => { e.stopPropagation(); list.hidden = true; if (b.dataset.l !== cur) window.setQaLang && window.setQaLang(b.dataset.l); };
+    list.append(o);
+    b.onclick = (e) => { e.stopPropagation(); list.hidden = !list.hidden; };
+  });
+  box.append(list);
+  document.addEventListener('click', (e) => { if (!e.target.closest('#langMini')) list.hidden = true; });
+})();
+
+// the Claude box is the last one in the settings screen
+(() => { const c = document.getElementById("aiStatus")?.closest("section"); const v = document.getElementById("v-settings"); if (c && v) v.append(c); })();
+
+/* ---------- overview: waiting for me, my activity, failed now, status by area ---------- */
+async function loadHomeMore() {
+  // what is waiting for me: the task groups
+  const wait = $('#hWait');
+  if (wait) {
+    let t = tasks;
+    if (!t) { try { t = await api('/api/azure/tasks'); t.prod = [...(t.prod || []), ...(t.devOk || [])]; t.devOk = []; tasks = t; tasksLoaded = true; } catch { t = null; } }
+    wait.innerHTML = t ? [['dev', 'לבדוק ב-DEV', 'משימות שעל שמך'], ['prod', 'לבדוק בייצור', 'תקינות ב-DEV או בייצור'], ['stale', 'אצל הפיתוח', 'בלי תגובה יותר מיומיים']]
+      .map(([k, l, s]) => `<button type="button" class="wcard ${k}" data-wait="${k}"><b>${(t[k] || []).length}</b><span>${l}</span><small>${s}</small></button>`).join('')
+      : '<p class="notes">כדי לראות את המשימות, צריך חיבור לאז׳ור בהגדרות.</p>';
+  }
+  // my activity: opened / closed
+  const act = $('#hAct');
+  if (act) {
+    try {
+      const a = await api('/api/azure/activity');
+      act.innerHTML = `<table class="acttab"><thead><tr><th></th><th>נפתחו</th><th>נסגרו</th></tr></thead><tbody>${[['day', 'היום'], ['week', 'השבוע'], ['month', 'החודש']]
+        .map(([k, l]) => `<tr><td>${l}</td><td><b class="op">${a[k]?.opened ?? '—'}</b></td><td><b class="cl">${a[k]?.closed ?? '—'}</b></td></tr>`).join('')}</tbody></table>
+        <p class="notes" style="margin:8px 0 0">נפתחו: משימות ובאגים שפתחת. נסגרו: שלך או שפתחת, שנסגרו.</p>`;
+    } catch { act.innerHTML = '<p class="notes">כדי לראות את הפעילות, צריך חיבור לאז׳ור בהגדרות.</p>'; }
+  }
+  // the last run: failed tests and the status of every area
+  const sum = await api('/api/summary').catch(() => null);
+  const tests = sum?.tests || [];
+  const fail = $('#hFail');
+  if (fail) {
+    const bad = tests.filter(t => t.status === 'failed' || t.status === 'flaky').slice(0, 8);
+    fail.innerHTML = bad.length ? bad.map((t, i) => `<div class="frow"><span>${t.status === 'flaky' ? '⚠️' : '❌'}</span><div class="fx"><b>${esc((typeof heName === 'function' ? heName(t) : t.title).split(' › ').pop())}</b>
+        <div class="notes">${esc(suiteLabel(t.area))}${t.errorHe ? ' · ' + esc(t.errorHe) : ''}</div></div>
+        <button type="button" class="btn mini danger" data-hbugi="${i}">🐞 פתיחת באג</button></div>`).join('')
+      : tests.length ? '<p class="notes">✅ כל הבדיקות בריצה האחרונה עברו.</p>' : '<p class="notes">עוד אין ריצה.</p>';
+    fail.querySelectorAll('[data-hbugi]').forEach(b => b.onclick = () => bugFromTest(bad[+b.dataset.hbugi]));
+  }
+  const areasBox = $('#hAreas');
+  if (areasBox) {
+    const by = {};
+    tests.filter(t => t.status !== 'skipped').forEach(t => { const k = t.area || 'כללי'; (by[k] ||= { ok: 0, n: 0 }); by[k].n++; if (t.status === 'passed') by[k].ok++; });
+    const rows = Object.entries(by).map(([k, v]) => [k, Math.round(v.ok / v.n * 100), v]).sort((a, b) => a[1] - b[1]);
+    areasBox.innerHTML = rows.length ? rows.map(([k, p, v]) => `<div class="acard ${p >= 90 ? 'ok' : p >= 60 ? 'mid' : 'bad'}"><span>${esc(suiteLabel(k))}</span><b>${p}%</b><div class="bar"><i style="width:${p}%"></i></div><small class="notes">${v.ok}/${v.n} עברו</small></div>`).join('')
+      : '<p class="notes">עוד אין ריצה.</p>';
+  }
+}
+document.addEventListener('click', (e) => {
+  const w = e.target.closest('[data-wait]'); if (!w) return;
+  tSel = [w.dataset.wait]; saveSel(); show('tasks'); if (tasks) renderTasks();
+});
+{ const prev = onShow.home; onShow.home = () => { prev && prev(); loadHomeMore(); }; if (curView === 'home') loadHomeMore(); }
+
+// environment and view sit above the check button (inside the task box), not next to the task number
+(() => { const row = document.getElementById("vEnv")?.parentElement; const side = document.getElementById("vSide"); if (!row || !side) return; row.style.marginInlineStart = "0"; row.classList.add("vchoose"); side.prepend(row); const w = document.getElementById("vWhere"); if (w) row.after(w); })();
+
+// opening a bug: two closed choices; only the chosen part opens
+(() => {
+  const qb = document.getElementById('quickBug'), title = document.getElementById('bFormTitle');
+  if (!qb || !title) return;
+  const way1 = qb.querySelector('h3.way'), formCard = title.closest('section');
+  const wrap = document.createElement('div'); wrap.id = 'bwAi'; wrap.hidden = true;
+  for (let n = way1; n;) { const next = n.nextElementSibling; wrap.append(n); n = next; }
+  way1.hidden = true;
+  const cards = document.createElement('div'); cards.className = 'bchoose';
+  cards.innerHTML = '<button type="button" class="bway" data-bway="ai"><span class="ic">✨</span><span><b>פתיחה מהירה</b><small>כמה מילים או צילום מסך, וקלוד ממלא הכול</small></span></button>'
+    + '<button type="button" class="bway" data-bway="me"><span class="ic">✍️</span><span><b>פתיחה ידנית</b><small>טופס מלא עם כל השדות</small></span></button>';
+  qb.append(cards, wrap);
+  const sub = qb.querySelector('h2 + .sub'); if (sub) sub.textContent = 'בשתי הדרכים את רואה את הבאג ומאשרת לפני שהוא נפתח באז׳ור.';
+  title.textContent = '✍️ פרטי הבאג';
+  formCard.hidden = true;
+  const openWay = (w) => {
+    cards.querySelectorAll('[data-bway]').forEach(b => b.classList.toggle('on', b.dataset.bway === w));
+    wrap.hidden = w !== 'ai';
+    formCard.hidden = w !== 'me';
+    if (w === 'ai') document.getElementById('qText')?.focus();
+  };
+  window.openBugWay = openWay;
+  cards.addEventListener('click', (e) => { const b = e.target.closest('[data-bway]'); if (b) openWay(b.dataset.bway); });
+  // Claude filled the form: show it for checking and approval
+  new MutationObserver(() => { if (/בדיקה ואישור/.test(title.textContent)) { formCard.hidden = false; formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }).observe(title, { childList: true, characterData: true, subtree: true });
+  // the form was filled from elsewhere (a failed test, a recording, a task): open it
+  const prev = onShow.bug;
+  onShow.bug = () => { prev && prev(); setTimeout(() => { if (document.getElementById('bTitle')?.value.trim()) openWay('me'); }, 60); };
+})();
 </script>
 </body>
 </html>

@@ -885,7 +885,29 @@ async function monthly(month) {
   };
 }
 
+/**
+ * My activity for the overview: items I opened, and items I opened or that are assigned to me which were closed,
+ * today, this week (from Sunday) and this month (from the 1st).
+ */
+async function activity() {
+  const ids = CFG.assignedIdentities || [];
+  const byMe = '(' + [...ids.map((i) => `[System.CreatedBy] = '${quote(i)}'`), '[System.CreatedBy] = @Me'].join(' OR ') + ')';
+  const now = new Date();
+  const periods = { day: 0, week: now.getDay(), month: now.getDate() - 1 };
+  const done = DONE_STATES.map((s) => `'${s}'`).join(', ');
+  const out = {};
+  for (const [k, d] of Object.entries(periods)) {
+    const [opened, closed] = await Promise.all([
+      wiql(`${byMe} AND [System.CreatedDate] >= @Today - ${d}`, undefined, 1000),
+      wiql(`(${byMe} OR ${MINE()}) AND [System.State] IN (${done}) AND [Microsoft.VSTS.Common.StateChangeDate] >= @Today - ${d}`, undefined, 1000),
+    ]);
+    out[k] = { opened: opened.length, closed: closed.length };
+  }
+  return out;
+}
+
 module.exports = {
+  activity,
   CFG, AzureError, ilDate, workspaces, setWorkspace, addWorkspace,
   saveToken, dropToken, clearToken, login, closeWorker, me, sprint, team, file,
   createBug, createTask, getItem, findSimilar, tagged, allTags, mineOpen, looksDevOk, waitingOnOthers, verify, editMeta, editItem, myTasks, teamStatus, daily, monthly,

@@ -31,7 +31,7 @@ const sessionOf = (req) => auth.session(cookies(req)[COOKIE]);
 /** The signed-in user of this request, or null. */
 const current = (req) => sessionOf(req)?.user || null;
 
-const cookie = (sid) => `${COOKIE}=${sid || ''}; HttpOnly; SameSite=Strict; Path=/${sid ? '' : '; Max-Age=0'}`;
+const cookie = (sid) => `${COOKIE}=${sid || ''}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${sid ? 30 * 24 * 60 * 60 : 0}`;
 const userRow = (u) => ({ ...auth.publicUser(u) });
 
 /**

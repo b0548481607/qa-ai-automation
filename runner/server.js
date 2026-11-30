@@ -913,6 +913,8 @@ async function azureRoute(req, res, p, q, json, P = null) {
       d.runs = readHistory().filter((r) => azure.ilDate(r.at) === d.date && (!P || r.project === P.id));
       return json(200, d);
     }
+    case 'activity':
+      return json(200, await azure.activity());
     case 'team':
       return json(200, await azure.teamStatus());
     case 'monthly': {
@@ -1006,7 +1008,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/api/config') {
     const { envs, areas, tags, manager, assignedIdentities } = azure.CFG;
-    return json(200, { envs: P ? { dev: { label: 'DEV', site: P.site.dev, dashboard: P.dash.dev }, prod: { label: 'ייצור', site: P.site.prod, dashboard: P.dash.prod } } : envs, areas, tags, manager, assignTo: assignedIdentities[0], azure: azure.workspaces(), scopes: refreshScopes(P?.testsDir), areas: readAreas(P?.testsDir), langs: P ? P.langs || [] : LANGS, currencies: CURRENCIES });
+    return json(200, { envs: P ? { dev: { label: 'DEV', site: P.site.dev, dashboard: P.dash.dev }, prod: { label: 'ייצור', site: P.site.prod, dashboard: P.dash.prod } } : envs, areas, tags, manager, assignTo: assignedIdentities[0], azure: azure.workspaces(), scopes: refreshScopes(P?.testsDir), testAreas: readAreas(P?.testsDir), langs: P ? P.langs || [] : LANGS, currencies: CURRENCIES });
   }
   if (url.pathname === '/api/data' && req.method === 'GET') return json(200, JSON.parse(fs.readFileSync(DATA, 'utf-8')));
   if (url.pathname === '/api/data' && req.method === 'POST') {
