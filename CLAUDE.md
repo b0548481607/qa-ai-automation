@@ -109,3 +109,7 @@ There are two halves. They connect only through processes and files.
 - `scripts/login.js` fills the login form automatically from those saved credentials.
 - `history/` holds the run history, saved plans, the queue, the board and test-to-bug links.
 - `reports/` holds the Playwright output, saved run reports and recordings.
+
+## Talking to the user
+
+Every message to the user (replies, progress updates, questions) is in simple Hebrew only, with no English words at all (write פיתוח, קלוד, אז׳ור, not DEV/Claude/Azure). See ~/.claude/CLAUDE.md.

@@ -86,7 +86,7 @@ async function askApi(prompt, imgs) {
   return parseJson(r.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n'));
 }
 
-function askLocal(prompt, imgs) {
+function askLocal(prompt, imgs, timeout = 180_000) {
   // A folder outside the project, so Claude does not load the project's instructions and answers fast.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-ai-'));
   const files = imgs.map((img, i) => {
@@ -99,7 +99,7 @@ function askLocal(prompt, imgs) {
     const p = spawn('claude', ['-p', '--output-format', 'json', '--model', LOCAL_MODEL, '--allowedTools', 'Read'], { cwd: dir, shell: true });
     let out = '';
     let err = '';
-    const timer = setTimeout(() => p.kill(), 180_000);
+    const timer = setTimeout(() => p.kill(), timeout);
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
     p.on('error', () => reject(new AiError('לא הצלחתי להפעיל את Claude Code במחשב.')));
@@ -122,14 +122,14 @@ function askLocal(prompt, imgs) {
  * Asks Claude the first way that is available; when it fails (or none is), the word rules answer instead.
  * The answer says how it was made (`via`) and, after a failure, why Claude was not used (`warning`).
  */
-async function ask(prompt, { files = [], paths = [] } = {}, fallback) {
+async function ask(prompt, { files = [], paths = [], timeout } = {}, fallback) {
   const s = status();
   const imgs = s.mode === 'rules' ? [] : images(files, paths);
   let warning = '';
   const ways = s.mode === 'rules' ? [] : s.mode === 'api' && !FORCED && s.local ? ['api', 'local'] : [s.mode];
   for (const mode of ways) {
     try {
-      const data = mode === 'api' ? await askApi(prompt, imgs) : await askLocal(prompt, imgs);
+      const data = mode === 'api' ? await askApi(prompt, imgs) : await askLocal(prompt, imgs, timeout);
       return { ...data, via: mode };
     } catch (e) {
       warning = e.message;
@@ -220,4 +220,42 @@ async function compareScreens({ lang, pageName, paths }) {
 {"issues":["..."]}`, { paths }, () => ({ issues: null }));
 }
 
-module.exports = { bugDraft, runPlan, testFromRecording, compareScreens, status, saveKey, AiError };
+/**
+ * A full automatic test from a bug: Claude reads the bug (its steps, expected result, "how to verify the fix" and the
+ * comments) and writes a Playwright spec of this project that checks every point. The user sees the list of checks
+ * and approves before it is saved or run. Read-only: the test may move between pages but never saves, pays or sends.
+ */
+// product: what the project is; up: the path from the test file to the project root; areas: the tags of the project's tests;
+// siteHelper: the BeAgent SitePage (language switch) exists only in the default tests.
+async function testFromBug({ item, text = '', comments = [], urls = {}, example = '', product = '', up = '../../../', areas = [], siteHelper = true }) {
+  if (!item?.id) throw new AiError('צריך מספר באג או משימה');
+  const id = String(item.id);
+  return ask(`את/ה מהנדס/ת אוטומציה בכיר/ה. צריך לכתוב בדיקת Playwright אחת, מלאה, שמוודאת שבאג תוקן: כל נקודה ב"אימות התיקון", בתוצאה הצפויה ובשלבים לשחזור, ובעדכונים שבהערות.
+המוצר: ${product || 'אפליקציית ווב שנבדקת (אתר ודשבורד ניהול)'}.
+באג ${id}: ${item.title}
+תגיות: ${JSON.stringify(item.tags || [])}
+התיאור:
+"""${String(text).slice(0, 7000)}"""
+הערות (החדשות בסוף):
+"""${comments.map((c) => `${c.by}: ${c.text}`).join('\n---\n').slice(0, 3000)}"""
+כתובות הסביבות (לא לכתוב אותן בקוד, רק להבין מהן איזה דף): ${JSON.stringify(urls)}
+כללי הפרויקט (חובה):
+- השורה הראשונה: import { test } from '${up}fixtures/test';${siteHelper ? ` ואם צריך להחליף שפה גם: import { SitePage } from '${up}pages/SitePage';` : ''}
+- test.describe('באג ${id} – <נושא קצר בעברית> @bug-${id} @<אזור>', () => { ... }). האזור אחד מ: ${(areas.length ? areas : ['home', 'flights', 'hotels', 'cars', 'tickets', 'packages', 'trips', 'domestic', 'abroad', 'languages', 'dashboard']).join(' ')}.
+- שם כל test מתחיל ב-"באג ${id} – " וממשיך בעברית. שמות שונים זה מזה.
+- test.setTimeout(900_000). בתחילת כל test: goal('<מה הבדיקה רוצה לראות, בעברית פשוטה>').
+- צעדים: const step = (description: string) => test.info().annotations.push({ type: 'צעד', description }); ולפני כל שלב step('<מה עושים, בעברית>').
+- כל נקודה לאימות כשורה נפרדת: check('<מה נבדק בעברית>', '<מה צפוי>', '<מה התקבל בפועל, טקסט אמיתי מהדף>', <true/false>). לא expect, כדי שכל הנקודות ייבדקו גם אם אחת נכשלה.
+- כתובות: new URL('/...', env.siteUrl).toString() לאתר, env.dashboardUrl לדשבורד. אף פעם לא כתובת קבועה של סביבה. פרמטרים של חיפוש (יעד, תאריכים, אורחים) אפשר להעתיק מהבאג.
+- קריאה בלבד: מותר לחפש, לפתוח דפים, ללחוץ "המשך" כדי להגיע לדף, ולאשר הודעת מידע. אסור למלא פרטי נוסעים, לשלם, לשלוח, לשמור, למחוק או לשנות סטטוס. אם האימות דורש את זה, לכתוב check עם ok=null ו-"לבדוק בעין".
+- בדיקה ש"משהו שגוי לא מופיע" לא עוברת רק כי הוא לא נמצא: היא עוברת רק אם הנוסח הנכון נמצא בדף. אם לא נמצא לא השגוי וגם לא הנכון (הדף לא נטען, הטקסט לא הגיע), זה ok=null עם הסבר "לא נבדק: …, צריך לבדוק בעין". אותו דבר כשלא הצלחת להגיע לדף: ok=null, אף פעם לא ok=true.
+- המתנות: תוצאות חיפוש יכולות לקחת עד 4 דקות (timeout: 240_000). לא networkidle. כשקישור נפתח בלשונית חדשה, לקרוא את ה-href ולעשות page.goto.
+- לוקייטורים עמידים: לפי href, role, או regex שמכסה גם אנגלית וגם עברית. לא לפי class.
+- אם הבאג אומר לבדוק בכמה שפות או ספקים: לולאה, test נפרד לכל שפה.${siteHelper ? '' : ' שפה נבחרת לפי הכתובת או לפי בורר השפה של האתר.'}${siteHelper ? ` החלפת שפה: const site = new SitePage(page, env, lang); await site.open('/'); const original = site.openedIn; if (original !== lang) await site.switchLanguage(lang); ובסוף, ב-finally, להחזיר: await site.open('/'); await site.switchLanguage(original).` : ''}
+- TypeScript תקין בלבד.
+${example ? `דוגמה לבדיקה טובה בפרויקט (לבאג אחר):\n${example.slice(0, 6000)}\n` : ''}
+להחזיר רק JSON, בלי שום טקסט נוסף:
+{"area":"site|dashboard","title":"מה הבדיקה בודקת, בעברית","steps":["כל צעד שהבדיקה עושה בדפדפן, לפי הסדר, במשפט קצר בעברית פשוטה (למשל: פתיחת עמוד החבילות, חיפוש לבודפשט 3–7.2)"],"checks":["כל נקודה שתיבדק, במשפט בעברית פשוטה"],"manual":["מה שהבדיקה לא יכולה לבדוק ונשאר לבדוק בעין"],"code":"<כל הקובץ>"}`, { timeout: 420_000 }, () => rules.testFromBug({ item }));
+}
+
+module.exports = { bugDraft, runPlan, testFromRecording, testFromBug, compareScreens, status, saveKey, AiError };

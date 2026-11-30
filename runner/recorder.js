@@ -9,6 +9,9 @@ const path = require('path');
 const { chromium } = require('@playwright/test');
 const { applyBypass } = require('./vercel');
 
+// No Playwright Inspector window next to the recording: the code is written to the file anyway.
+process.env.PW_CODEGEN_NO_INSPECTOR = '1';
+
 const ROOT = path.join(__dirname, '..');
 const DIR = path.join(ROOT, 'reports', 'recordings');
 const CHANNEL = process.env.PW_CHANNEL === 'chromium' ? undefined : process.env.PW_CHANNEL || 'chrome';
@@ -67,7 +70,7 @@ async function start({ env = 'dev', url, notes = '', project = null, storage = n
     try {
       await page.waitForLoadState('domcontentloaded', { timeout: 5000 }).catch(() => {});
       const file = path.join(dir, `shot-${meta.shots.length + 1}.png`);
-      await page.screenshot({ path: file });
+      await page.screenshot({ path: file, style: '#__qaStop { display: none !important; }' });
       meta.shots.push({ file, why, url: page.url(), at: new Date().toISOString() });
       meta.lastUrl = page.url();
       writeMeta(meta);
@@ -80,7 +83,38 @@ async function start({ env = 'dev', url, notes = '', project = null, storage = n
   };
   // A click in the page asks for a screenshot a moment later, when the page has reacted.
   await context.exposeBinding('__qaShot', ({ page }, why) => setTimeout(() => shot(page, why), 900));
+  // The red button in the recording window ends the recording (same as closing the window).
+  await context.exposeBinding('__qaStop', () => { stop().catch(() => {}); });
   await context.addInitScript(() => {
+    if (window.top === window) {
+      const addStop = () => {
+        if (!document.body || document.getElementById('__qaStop')) return;
+        const b = document.createElement('div');
+        b.id = '__qaStop';
+        b.textContent = '⏹ סיום הקלטה';
+        b.title = 'לחיצה כאן מסיימת את ההקלטה. הלחיצה עצמה לא נכנסת לבדיקה.';
+        b.style.cssText = 'position:fixed;bottom:18px;left:18px;z-index:2147483647;background:#c62828;color:#fff;font:600 16px Arial,sans-serif;padding:12px 20px;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer;direction:rtl;user-select:none';
+        document.body.appendChild(b);
+      };
+      ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'mousemove', 'click', 'auxclick', 'dblclick', 'contextmenu'].forEach((t) =>
+        window.addEventListener(t, (e) => {
+          if (e.target?.id !== '__qaStop') return;
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          if (t === 'click') { e.target.textContent = '⏳ מסיים…'; window.__qaStop?.(); }
+        }, true));
+      setInterval(addStop, 800);
+      document.addEventListener('DOMContentLoaded', addStop);
+    }
+    // Playwright's recorder draws its tools (tool bar, pink highlight, locator label) in an <x-pw-glass> element.
+    // Removing it makes the recorder miss actions, so it stays, but transparent and moved off the screen (else the
+    // invisible tool bar would still catch clicks at the top of the page).
+    const hide = () => document.querySelectorAll('x-pw-glass').forEach((g) => {
+      if (g.style.getPropertyValue('opacity') !== '0') g.style.setProperty('opacity', '0', 'important');
+      if (!g.style.getPropertyValue('transform')) g.style.setProperty('transform', 'translate(-200vw, -200vh)', 'important');
+    });
+    new MutationObserver(hide).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    hide();
     document.addEventListener('click', (e) => {
       const t = (e.target.closest('button, a, [role=button], [role=tab], [role=option], label') || e.target).innerText || '';
       window.__qaShot?.(`לחיצה: ${t.trim().slice(0, 60)}`);
@@ -116,7 +150,7 @@ async function stop() {
   const page = c.browser.contexts()[0]?.pages().slice(-1)[0];
   if (page && !page.isClosed() && c.meta.shots.length < MAX_SHOTS) {
     const file = path.join(DIR, c.id, `shot-${c.meta.shots.length + 1}.png`);
-    if (await page.screenshot({ path: file }).then(() => true, () => false)) c.meta.shots.push({ file, why: 'המסך בסיום ההקלטה', url: page.url(), at: new Date().toISOString() });
+    if (await page.screenshot({ path: file, style: '#__qaStop { display: none !important; }' }).then(() => true, () => false)) c.meta.shots.push({ file, why: 'המסך בסיום ההקלטה', url: page.url(), at: new Date().toISOString() });
     c.meta.lastUrl = page.url();
   }
   writeMeta(c.meta);

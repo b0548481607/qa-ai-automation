@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import fs from 'fs';
 import { currentEnv } from './config/environments';
+import { deviceOptions } from './config/device';
 
 const env = currentEnv();
 const storageState = fs.existsSync(env.storageState) ? env.storageState : undefined;
@@ -28,7 +29,8 @@ export default defineConfig({
     // Installed Google Chrome (the corporate network blocks downloading Playwright's Chromium).
     // Set PW_CHANNEL=chromium to use Playwright's bundled browser instead.
     channel: process.env.PW_CHANNEL === 'chromium' ? undefined : process.env.PW_CHANNEL || 'chrome',
-    viewport: { width: 1440, height: 900 },
+    // A computer screen, or a phone when the run asked for the mobile view (config/device.ts).
+    ...deviceOptions(),
     locale: 'en-GB',
     storageState,
     trace: 'retain-on-failure',

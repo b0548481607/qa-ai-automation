@@ -23,6 +23,7 @@
   .pbar .pname { font-size: 16px; }
   .pbar .pback { color: var(--brand); text-decoration: none; font-size: 13.5px; }
   .pbar nav.tabs button.on { background: var(--card); }
+  nav.tabs button.gearbtn { font-size: 18px; padding: 6px 10px; }
   .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
   .pcard { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--card); display: grid; gap: 8px; align-content: start; }
   .pcard h3 { margin: 0; font-size: 17px; }
@@ -123,8 +124,11 @@
   textarea { min-height: 70px; resize: vertical; }
   .full { grid-column: 1 / -1; }
   .req::after { content: " *"; color: var(--bad); }
-  .toast { position: fixed; bottom: 24px; left: 24px; background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 10px; opacity: 0; transition: .3s; pointer-events: none; max-width: 420px; z-index: 30; }
-  .toast.on { opacity: 1; }
+  .toast { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -20px); background: var(--ink); color: #fff; padding: 14px 22px; border-radius: 12px; font-size: 16px; font-weight: 600; box-shadow: 0 8px 28px rgba(0,0,0,.25); opacity: 0; transition: .25s; pointer-events: none; max-width: min(560px, 92vw); text-align: center; z-index: 1000; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .need { outline: 3px solid var(--bad) !important; outline-offset: 2px; animation: needshake .35s; }
+  .needmsg { color: var(--bad); font-weight: 600; font-size: 14px; margin-top: 6px; }
+  @keyframes needshake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   .alert { border-radius: 10px; padding: 12px 14px; font-size: 14px; }
   .alert.ok { background: var(--ok-bg); color: var(--ok); } .alert.bad { background: var(--bad-bg); color: var(--bad); } .alert.warn { background: var(--warn-bg); color: var(--warn); }
   .loading { display: flex; align-items: center; gap: 10px; color: var(--muted); padding: 18px 0; }
@@ -195,7 +199,15 @@
   .stack { display: grid; gap: 14px; }
   .sticky { max-height: calc(100vh - 100px); overflow: auto; }
   .autobox { border: 2px solid var(--purple); background: var(--purple-bg); border-radius: 12px; padding: 14px 16px; display: grid; gap: 12px; }
+  .aimode { font-size: 13px; color: var(--muted); margin-inline-start: 6px; }
   .autobox h4 { margin: 0; font-size: 15px; color: var(--purple); }
+  .plan { border: 2px solid var(--purple); background: var(--purple-bg); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; }
+  .plan h4 { margin: 0; font-size: 16px; color: var(--purple); }
+  .plan .sec { background: #fff; border-radius: 10px; padding: 10px 12px; }
+  .plan .sec > b { display: block; margin-bottom: 4px; }
+  .plan ol { margin: 0; padding-inline-start: 22px; } .plan ol li { margin: 4px 0; }
+  .plan ul.ok, .plan ul.eye { list-style: none; margin: 0; padding: 0; } .plan ul li { margin: 4px 0; }
+  .plan ul.ok li::before { content: '✔ '; color: var(--ok); font-weight: 700; } .plan ul.eye li::before { content: '👁 '; }
   .autobox input, .autobox select, .autobox textarea { background: #fff; }
   .autobox textarea { min-height: 52px; }
   .chk { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; color: var(--ink); margin: 4px 0; }
@@ -284,7 +296,198 @@
     .card { border: 0; box-shadow: none; padding: 0; }
     .paper { border: 0; padding: 0; }
   }
+  .needs { position: relative; } .needs::after { content: ""; position: absolute; top: 5px; inset-inline-end: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+
+  /* folder tabs on top of the first box of the screen */
+  .subtabs { display: flex; gap: 4px; margin-bottom: -21px; position: relative; z-index: 1; }
+  .subtabs button { border: 1px solid var(--brand); border-bottom: 0; background: var(--brand); padding: 12px 28px; border-radius: 12px 12px 0 0; font: inherit; font-size: 15px; font-weight: 600; color: #fff; cursor: pointer; position: relative; }
+  .subtabs button:hover { background: #2f74ff; }
+  .subtabs button.on { background: var(--card); color: var(--ink); border-color: var(--line); }
+  .subtabs button.on::after { content: ''; position: absolute; inset-inline: 0; bottom: -3px; height: 4px; background: var(--card); }
+  .subtabs + .card { border-start-start-radius: 0; border: 1px solid var(--line) !important; }
+  /* a line of tabs inside a box */
+  .seg.tabline { display: flex; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; gap: 4px; }
+  .seg.tabline button { border-radius: 0; padding: 10px 16px; border-bottom: 3px solid transparent; margin-bottom: -1px; font-weight: 600; box-shadow: none; }
+  .seg.tabline button.on { background: transparent; color: var(--brand); border-bottom-color: var(--brand); box-shadow: none; }
+
+  /* ===== site look ===== */
+  :root { --brand: #0057ff; --brand-2: #e9f0ff; --bg: #eef2fa; --line: #e3e7ef; --field: #f1f3f8;
+    --shadow: 0 10px 30px rgba(12, 40, 110, .07); }
+  body { font-family: "Rubik", "Segoe UI", Arial, sans-serif; background: var(--bg); }
+  main { margin-top: 28px; }
+  .card { border: 0; border-radius: 20px; padding: 24px 26px; box-shadow: var(--shadow); }
+  h2 { font-size: 20px; font-weight: 600; }
+  input, textarea, select { background: var(--field); border: 1px solid transparent; border-radius: 12px; padding: 12px 14px; }
+  input:focus, textarea:focus, select:focus { background: #fff; border-color: var(--brand); outline: none; box-shadow: 0 0 0 3px var(--brand-2); }
+  .btn { border-radius: 12px; padding: 12px 20px; font-weight: 500; }
+  .btn:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn.ghost { background: var(--brand-2); }
+  .btn.mini { border-radius: 10px; }
+  .seg { background: var(--field); border: 0; border-radius: 12px; padding: 4px; }
+  .seg button { border-radius: 9px; }
+  .subtabs button { border-radius: 16px 16px 0 0; font-weight: 500; font-size: 16px; padding: 13px 30px; }
+  .subtabs + .card { border: 0 !important; }
+  .subtabs button.on { border-color: transparent; }
+
+
+  /* ===== side menu ===== */
+  :root { --side: 236px; }
+  header { position: fixed; top: 0; bottom: 0; right: 0; width: var(--side); z-index: 20; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px;
+    background: #fff; border: 0; border-inline-end: 1px solid var(--line); box-shadow: -4px 0 20px rgba(12, 40, 110, .06); padding: 22px 14px 18px; overflow-y: auto; }
+  header .logo { color: var(--ink); font-size: 20px; padding: 0 8px 18px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+  header .logo span { background: var(--brand); color: #fff; }
+  header nav.tabs { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+  header nav.tabs button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: right; white-space: nowrap; padding: 12px 14px; border-radius: 12px; font-size: 16px; font-weight: 500; color: #3b4255; background: transparent; }
+  header nav.tabs button:hover { background: var(--brand-2); color: var(--brand); }
+  header nav.tabs button.on { background: var(--brand); color: #fff; box-shadow: 0 6px 16px rgba(0, 87, 255, .25); }
+  header .spacer { flex: 1; }
+  header .gearbtn { width: 100%; height: auto; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; font-size: 18px; text-align: right; color: #3b4255; }
+  header .gearbtn::after { content: 'הגדרות'; font-size: 16px; font-weight: 500; font-family: inherit; }
+  header .gearbtn:hover { background: var(--brand-2); }
+  header .gearbtn.on { background: var(--brand); color: #fff; }
+  header .chip, header select, header #meChip, header #logoutBtn { align-self: stretch; }
+  body { padding-right: var(--side); }
+  .pbar { top: 0; }
+  @media (max-width: 900px) {
+    header { position: sticky; width: auto; bottom: auto; flex-direction: row; flex-wrap: wrap; padding: 10px 14px; }
+    header nav.tabs { flex-direction: row; flex-wrap: wrap; }
+    header .logo { border: 0; padding: 0; margin: 0; }
+    header .gearbtn::after { content: none; }
+    body { padding-right: 0; }
+  }
+
+
+  /* ===== like the dashboard ===== */
+  body { background: radial-gradient(ellipse 60% 45% at 15% 8%, rgba(110, 130, 255, .13), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 85% 90%, rgba(0, 175, 255, .10), transparent 70%),
+      radial-gradient(ellipse 45% 40% at 45% 55%, rgba(185, 120, 255, .08), transparent 70%), #f6f7fb;
+    background-attachment: fixed; }
+  header { padding: 26px 0 18px 14px; box-shadow: none; border-inline-end: 1px solid #eef0f4; }
+  header .logo { color: var(--brand); font-size: 22px; font-style: italic; padding: 0 22px 22px; border: 0; margin-bottom: 8px; }
+  header .logo span { font-style: normal; }
+  header nav.tabs { gap: 6px; }
+  header nav.tabs button { color: #1f2430; font-weight: 400; padding: 14px 22px; border-radius: 0; border-top-left-radius: 16px; border-bottom-left-radius: 16px; }
+  header nav.tabs button:hover { background: #f4f6f9; color: #1f2430; }
+  header nav.tabs button.on { background: #edf1f5; color: #111; font-weight: 600; box-shadow: none; }
+  header .gearbtn { color: #1f2430; padding: 14px 22px; border-radius: 0; border-top-left-radius: 16px; border-bottom-left-radius: 16px; border-top: 1px solid #eef0f4; margin-top: 8px; }
+  header .gearbtn:hover { background: #f4f6f9; }
+  header .gearbtn.on { background: #edf1f5; color: #111; }
+  .card { border-radius: 26px; box-shadow: 0 12px 40px rgba(40, 60, 140, .08); }
+
+  body { background: radial-gradient(ellipse 60% 45% at 15% 8%, rgba(110, 130, 255, .18), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 85% 90%, rgba(0, 175, 255, .14), transparent 70%),
+      radial-gradient(ellipse 45% 40% at 45% 55%, rgba(185, 120, 255, .11), transparent 70%), #f5f6fb;
+    background-attachment: fixed; }
+
+  /* ===== "my tasks" groups like the dashboard strip ===== */
+  .ttabs { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; padding: 8px; background: #fff; border: 1px solid #eceff5; border-radius: 22px; box-shadow: 0 8px 24px rgba(40, 60, 140, .06); }
+  .ttabs .ttab, .ttabs .ttab.on { flex: 1; min-width: 150px; min-height: 0; margin: 0; padding: 14px 18px; background: transparent; color: var(--ink); border: 0; border-inline-start: 1px solid #eceff5; border-radius: 16px; box-shadow: none; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: right; font-weight: 500; }
+  .ttabs .ttab:first-child { border-inline-start: 0; }
+  .ttabs .ttab span { font-size: 14px; color: #5b6275; }
+  .ttabs .ttab b { font-size: 30px; margin-top: 6px; color: var(--muted); }
+  .ttabs .ttab.purple b { color: var(--purple); } .ttabs .ttab.blue b { color: var(--brand); } .ttabs .ttab.green b { color: var(--ok); }
+  .ttabs .ttab:hover { background: #f5f7fb; }
+  .ttabs .ttab.on { background: #edf3ff; box-shadow: inset 0 0 0 2px var(--brand); border-inline-start-color: transparent; }
+  .ttabs .ttab.on span { color: var(--ink); font-weight: 600; }
+  .ttabs .ttab.on + .ttab { border-inline-start-color: transparent; }
+
+  /* ===== screen-part switch like the dashboard strip ===== */
+  .subtabs { justify-self: start; display: inline-flex; gap: 4px; margin: 0; padding: 6px; background: #fff; border: 1px solid #eceff5; border-radius: 18px; box-shadow: 0 8px 24px rgba(40, 60, 140, .06); z-index: auto; }
+  .subtabs button, .subtabs button.on { border: 0; background: transparent; color: #3b4255; border-radius: 14px; padding: 11px 22px; font-size: 15px; font-weight: 500; }
+  .subtabs button:hover { background: #f5f7fb; color: var(--ink); }
+  .subtabs button.on { background: #edf3ff; color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 2px var(--brand); }
+  .subtabs button.on::after { content: none; }
+  .subtabs + .card { border-start-start-radius: 26px; }
+
+  /* ===== "my tasks" groups as a compact switch ===== */
+  .ttabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 6px; justify-self: start; max-width: 100%; }
+  .ttabs .ttab, .ttabs .ttab.on { flex: 0 0 auto; min-width: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; padding: 10px 16px; border: 0; border-radius: 14px; white-space: nowrap; }
+  .ttabs .ttab span { font-size: 15px; color: #3b4255; }
+  .ttabs .ttab b { font-size: 13px; margin: 0; min-width: 26px; padding: 3px 8px; border-radius: 999px; text-align: center; background: #eef1f6; color: #5b6275; }
+  .ttabs .ttab.purple b { background: var(--purple-bg); color: var(--purple); }
+  .ttabs .ttab.blue b { background: var(--brand-2); color: var(--brand); }
+  .ttabs .ttab.green b { background: var(--ok-bg); color: var(--ok); }
+  .ttabs .ttab.on { background: #edf3ff; box-shadow: inset 0 0 0 2px var(--brand); }
+
+  /* ===== tabs like the flights site (all tab rows) ===== */
+  .card:has(> .tabband) { display: flex; flex-direction: column; border: 0 !important; }
+  .tabband { order: -1; display: flex; align-items: flex-end; flex-wrap: nowrap; margin: -24px -26px 20px; padding: 18px 26px 0; border-radius: 26px 26px 0 0;
+    background: linear-gradient(to top, #fff 16px, transparent 16px), linear-gradient(to left, #0062ff 0%, #0090f5 55%, #00b6ff 100%); }
+  .tabband > button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; background: #0057ff; color: #fff; border: 0; border-inline-start: 1px solid #2cc4f0; border-radius: 0; padding: 15px 16px; margin: 0; font: inherit; font-size: 16px; font-weight: 400; white-space: nowrap; cursor: pointer; box-shadow: none; }
+  .tabband > button span { overflow: hidden; text-overflow: ellipsis; }
+  .tabband > button:first-child { border-inline-start: 0; border-start-start-radius: 16px; }
+  .tabband > button:last-child { border-start-end-radius: 16px; }
+  .tabband > button:hover { background: #1a66ff; }
+  .tabband > button.on { background: #fff; color: var(--ink); font-weight: 500; margin-top: -10px; padding-top: 25px; border-radius: 16px 16px 0 0; border-inline-start-color: transparent; }
+  .tabband > button:has(+ button.on) { border-end-end-radius: 16px; }
+  .tabband > button.on + button { border-end-start-radius: 16px; border-inline-start-color: transparent; }
+  .tabband > button b { font-size: 13px; min-width: 24px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .22); color: #fff; }
+  .tabband > button.on b { background: var(--brand-2); color: var(--brand); }
+  .tabband.drop, .tabband > button.drop { outline: 3px dashed #fff; outline-offset: -4px; }
+
+  /* tabs: normal width, light band */
+  .tabband { background: linear-gradient(to top, #fff 16px, #eaf1fd 16px); padding: 16px 26px 0; }
+  .tabband > button { flex: 0 0 auto; min-width: 180px; padding: 15px 30px; }
+  .tabband > button.on { padding-top: 25px; }
+
+  /* ===== "my tasks" filter pills and status ===== */
+  .fpills { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 16px; }
+  .fpill { --c: #1f2430; display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--c); background: #fff; color: #1f2430; border-radius: 999px; padding: 8px 18px; font: inherit; font-size: 15px; cursor: pointer; transition: .15s; }
+  .fpill b { font-size: 13px; color: var(--c); }
+  .fpill:hover { background: color-mix(in srgb, var(--c) 8%, #fff); }
+  .fpill.on { background: var(--c); color: #fff; }
+  .fpill.on b { color: #fff; }
+  .fpill.drop { outline: 3px dashed var(--c); outline-offset: 3px; }
+  .fpill.purple, .stpill.purple { --c: var(--purple); } .fpill.blue, .stpill.blue { --c: var(--brand); }
+  .fpill.green, .stpill.green { --c: #1a9e55; } .fpill.orange, .stpill.orange { --c: #d99a00; } .fpill.gray, .stpill.gray { --c: #7a8396; }
+  .item-st { flex: 0 0 132px; }
+  .stpill { --c: #7a8396; display: inline-block; background: color-mix(in srgb, var(--c) 13%, #fff); color: var(--c); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+  /* opening a bug: two ways */
+  .way { font-size: 17px; margin: 2px 0 6px; color: var(--purple); }
+  .way.mine { color: var(--brand); }
+  .ordiv { display: flex; align-items: center; gap: 14px; color: var(--muted); font-weight: 600; font-size: 15px; margin: -4px 0; }
+  .ordiv::before, .ordiv::after { content: ''; flex: 1; height: 1px; background: #d6dce8; }
+
+  /* ===== "my tasks" table ===== */
+  .ttable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14.5px; }
+  .ttable th { text-align: right; font-size: 13px; font-weight: 600; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); background: #f7f9fc; white-space: nowrap; }
+  .ttable th:first-child { border-start-start-radius: 12px; } .ttable th:last-child { border-start-end-radius: 12px; }
+  .ttable td { padding: 12px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+  tr.item { display: table-row; }
+  .ttable tr.item:hover td { background: #f8faff; }
+  .ttable .c-id { white-space: nowrap; width: 70px; }
+  .ttable .c-title { min-width: 260px; }
+  .ttable .c-title .meta { margin-top: 5px; }
+  .ttable .c-type, .ttable .c-who, .ttable .c-when { white-space: nowrap; color: #3b4255; }
+  .ttable .c-st { white-space: nowrap; }
+  .ttable .c-acts .acts2 { flex-wrap: nowrap; }
+  .ttable .c-acts .btn { white-space: nowrap; }
+  .ttable .notes { font-size: 12.5px; }
+
+  /* ===== scheduled reports + agents by purpose ===== */
+  .schedbox { background: #f7f9fc; border: 1px solid #e8edf5; border-radius: 16px; padding: 12px 16px; margin: 0 0 16px; }
+  .schedrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .schedrow input[type=time], .schedrow input[type=number] { width: auto; padding: 8px 10px; background: #fff; }
+  .schedbox .made { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .agnext { background: #eef4ff; border-radius: 14px; padding: 10px 16px; margin: 0 0 14px; font-size: 15px; }
+  .agrep { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-bottom: 10px; }
+  .agrep b { font-size: 15px; }
+
+  /* ===== overview ===== */
+  .kpis4 { display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border: 1px solid #eceff5; border-radius: 22px; padding: 8px; box-shadow: 0 8px 24px rgba(40, 60, 140, .06); }
+  .kpi4 { padding: 14px 20px; border-inline-start: 1px solid #eceff5; }
+  .kpi4:first-child { border-inline-start: 0; }
+  .kpi4 span { display: block; font-size: 14px; color: #5b6275; }
+  .kpi4 b { display: block; font-size: 32px; margin-top: 6px; color: var(--ink); }
+  .kpi4 small { color: var(--muted); font-size: 13px; }
+  #hChart svg { width: 100%; height: auto; display: block; }
+  #hChart .hit { fill: transparent; cursor: pointer; }
+  #hChart .hbar:hover .bar { fill: #0047d6; }
+  .htip { position: absolute; pointer-events: none; background: #1f2430; color: #fff; padding: 8px 12px; border-radius: 10px; font-size: 13px; white-space: nowrap; transform: translate(-50%, -110%); z-index: 3; }
+  @media (max-width: 900px) { .kpis4 { grid-template-columns: 1fr 1fr; } }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 </head>
 <body>
 <header>
@@ -296,12 +499,10 @@
     <button data-g="settings">⚙️ הגדרות</button>
   </nav>
   <div class="spacer"></div>
-  <div class="seg" id="env" title="סביבת ברירת מחדל" hidden>
+  <div class="seg" id="env" title="סביבת ברירת מחדל" style="display:none">
     <button data-env="dev" class="on">DEV</button>
     <button data-env="prod">ייצור</button>
   </div>
-  <select id="azWs" title="מאיזה אזור באז'ור המשימות והבאגים" style="max-width:180px;width:auto"></select>
-  <a class="chip link" id="azChip" href="#" onclick="show('settings'); return false">Azure…</a>
   <div class="seg" id="uiLang" title="שפת המערכת"><button type="button" data-l="he">עב</button><button type="button" data-l="en">EN</button></div>
   <span class="chip" id="meChip" title="המשתמש שנכנס">👤 …</span>
   <button class="btn mini ghost" id="logoutBtn" type="button">יציאה</button>
@@ -311,27 +512,52 @@
   <a href="/#projects" class="pback" title="חזרה לכל הפרויקטים">→ כל הפרויקטים</a>
   <b class="pname" id="pName">📁 …</b>
   <nav class="tabs" id="pTabs">
-    <button data-v="runs">🧪 בדיקות אוטומטיות</button>
+    <button data-v="home">📈 סקירה</button>
+    <button data-v="runs" data-also="record">🧪 בדיקות אוטומטיות</button>
     <button data-v="pages">🌐 בדיקת דפים</button>
     <button data-v="tasks">📋 משימות</button>
-    <button data-v="bug">🐞 פתיחת באג</button>
-    <button data-v="verify">🔍 בדיקת באג</button>
-    <button data-v="record">🎬 הקלטת בדיקה</button>
+    <button data-v="verify" data-also="bug">🐞 באגים</button>
     <button data-v="agents">🤖 סוכנים</button>
     <button data-v="reports">📊 דוחות</button>
-    <button data-v="psettings">⚙️ הגדרות הפרויקט</button>
+    <button data-v="psettings" class="gearbtn" title="הגדרות הפרויקט" aria-label="הגדרות הפרויקט">⚙️</button>
   </nav>
 </div>
 
 <main>
   <!-- ================= runs ================= -->
+  <!-- ================= overview ================= -->
+  <div class="view" id="v-home">
+    <section class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><h2 style="margin:0">📈 סקירה</h2><span class="notes" id="hWhen"></span></div>
+      <div class="kpis4" id="hKpis"></div>
+      <div class="agnext" id="hNext" style="margin:14px 0 0"></div>
+      <div class="row" style="gap:8px;margin-top:14px" id="hActs">
+        <button class="btn" type="button" data-go="runs">▶ הרצת בדיקה</button>
+        <button class="btn ghost" type="button" data-go="verify">🔍 בדיקת באג</button>
+        <button class="btn ghost" type="button" data-go="bug">🐞 פתיחת באג</button>
+        <button class="btn ghost" type="button" data-go="record">🎬 הקלטת בדיקה</button>
+        <button class="btn ghost" type="button" data-go="agents">🤖 סוכנים</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>אחוז ההצלחה ב-20 הריצות האחרונות</h2>
+      <p class="sub">כל עמודה היא ריצה אחת, מהישנה (משמאל) לחדשה (מימין). מעבר עם העכבר מראה את הפרטים.</p>
+      <div id="hChart" style="position:relative"></div>
+    </section>
+    <section class="card">
+      <h2>ריצות אחרונות</h2>
+      <div id="hRecent"></div>
+    </section>
+  </div>
+
   <div class="view" id="v-runs">
     <section class="card" id="planBox" style="border:2px solid var(--purple)">
+      <div class="tabband no-print"><button class="on" data-go="runs">🧪 הרצת בדיקה</button><button data-go="record">🎬 הקלטת בדיקה</button></div>
       <h2>🤖 בדיקה במילים שלי</h2>
-      <p class="sub">כותבים מה להריץ, ומה השתנה היום באתר שצריך לשים לב אליו. Claude בוחר את הבדיקות מהאפשרויות שלמטה (סביבה, אזורים, שפה ומטבע), ומוסיף בדיקה ממוקדת לכל שינוי. לפני ההרצה רואים הכל ואפשר לשנות.</p>
+      <p class="sub">כותבים מה להריץ, ומה השתנה היום באתר שצריך לשים לב אליו. קלוד בוחר את הבדיקות מהאפשרויות שלמטה (סביבה, אזורים, שפה ומטבע), ומוסיף בדיקה ממוקדת לכל שינוי. לפני ההרצה רואים הכל ואפשר לשנות.</p>
       <textarea id="pText" rows="3" placeholder="למשל: להריץ את demo באיטלקית ובאירו. היום שינו את הכפתור Add ל-Create, לבדוק שהוא מופיע"></textarea>
       <div class="row" style="margin-top:8px">
-        <button class="btn" id="pGo" type="button" style="background:var(--purple)">✨ תכנון הבדיקה</button> <span class="chip" data-aimode></span>
+        <button class="btn" id="pGo" type="button" style="background:var(--purple)">✨ תכנון הבדיקה עם קלוד</button> <span class="aimode" data-aimode></span>
       </div>
       <div id="pOut"></div>
       <details id="pSaved" style="margin-top:10px" hidden></details>
@@ -348,6 +574,10 @@
         <div>
           <label>1. באיזו סביבה?</label>
           <div class="seg big" id="runEnv"><button data-env="dev">DEV</button><button data-env="prod">ייצור</button></div>
+        </div>
+        <div>
+          <label>תצוגה</label>
+          <div class="seg big" data-devseg><button type="button" data-device="desktop">🖥 מחשב</button><button type="button" data-device="mobile">📱 נייד</button></div>
         </div>
         <div style="flex:1;min-width:280px" class="notes">האזורים לבחירה הם התגיות (@) שבשמות הבדיקות, למשל <span dir="ltr">@demo</span>. בדיקה חדשה עם תגית חדשה מופיעה כאן לבד.</div>
       </div>
@@ -394,7 +624,7 @@
       <h2>היסטוריית ריצות</h2>
       <p class="sub">לחיצה על שורה מציגה מה נבדק בריצה: המטרה של כל בדיקה, הנתונים, הצעדים והבדיקות עם התוצאה.</p>
       <table>
-        <thead><tr><th>מתי</th><th>משימה</th><th>סביבה</th><th>שפה</th><th>אזורים</th><th>אחוז הצלחה</th><th>עברו</th><th>משך</th><th>דוח</th></tr></thead>
+        <thead><tr><th>מתי</th><th>משימה</th><th>סביבה</th><th>שפה</th><th>מה נבדק</th><th>אחוז הצלחה</th><th>עברו</th><th>משך</th><th>דוח</th></tr></thead>
         <tbody id="hist"></tbody>
       </table>
     </section>
@@ -419,22 +649,22 @@
   <div class="view" id="v-tasks">
     <section class="card">
       <div class="row" style="margin-bottom:14px">
-        <h2 style="margin:0">המשימות שלי ב-Azure</h2>
+        <h2 style="margin:0">המשימות שלי באז׳ור</h2>
         <span class="notes" id="tWhen"></span>
         <div class="spacer"></div>
         <button class="btn ghost" id="tRefresh">↻ רענון</button>
       </div>
-      <div class="ttabs" id="tTabs"></div>
+      <div class="fpills" id="tTabs"></div>
       <div class="row" style="margin:14px 0 6px">
         <p class="notes" id="tSub" style="margin:0"></p>
         <div class="spacer"></div>
         <button class="btn mini" id="tAddBtn">➕ הוספת משימה</button>
       </div>
       <form class="addbox" id="tAdd" hidden>
-        <div class="seg" id="tAddKind"><button type="button" data-k="azure" class="on">מספר משימה ב-Azure</button><button type="button" data-k="text">משימה אישית</button></div>
+        <div class="seg" id="tAddKind"><button type="button" data-k="azure" class="on">מספר משימה באז׳ור</button><button type="button" data-k="text">משימה אישית</button></div>
         <input id="tAddVal" placeholder="למשל 1234" style="flex:1;min-width:200px">
         <select id="tAddGroup" style="width:auto"></select>
-        <label class="chk" style="margin:0"><input type="checkbox" id="tAddAz" checked> <span id="tAddAzText">גם לעדכן ב-Azure (לשייך אליי ולעדכן תגיות)</span></label>
+        <label class="chk" style="margin:0"><input type="checkbox" id="tAddAz" checked> <span id="tAddAzText">גם לעדכן באז׳ור (לשייך אליי ולעדכן תגיות)</span></label>
         <button class="btn mini" type="submit">הוספה</button>
         <button class="btn mini ghost" type="button" id="tAddCancel">ביטול</button>
       </form>
@@ -446,8 +676,11 @@
   <!-- ================= open bug ================= -->
   <div class="view" id="v-bug">
     <section class="card" id="quickBug" style="border:2px solid var(--purple)">
-      <h2>⚡ באג מהיר</h2>
-      <p class="sub">כותבים כמה מילים או מדביקים צילום מסך. המערכת מנסחת באג מלא (כותרת, צעדים, תוצאה בפועל וצפויה, חומרה), ממלא את הטופס למטה ומציג לך אותו לאישור לפני הפתיחה ב-Azure.</p>
+      <div class="tabband no-print"><button data-go="verify">🔍 בדיקת באג</button><button class="on" data-go="bug">➕ פתיחת באג</button></div>
+      <h2>🐞 פתיחת באג באז׳ור</h2>
+      <p class="sub">שתי דרכים, אותה תוצאה: באג חדש באז׳ור. בשתיהן את רואה את הבאג ומאשרת לפני שהוא נפתח.</p>
+      <h3 class="way">✨ דרך 1 · קלוד ממלא בשבילך</h3>
+      <p class="sub" style="margin-top:0">כותבים כמה מילים או מדביקים צילום מסך. קלוד מנסח באג מלא (כותרת, צעדים, תוצאה בפועל וצפויה, חומרה) וממלא את הטופס למטה.</p>
       <textarea id="qText" rows="3" placeholder="למשל: בדשבורד בעמוד ההזמנות, מיון לפי תאריך לא עובד"></textarea>
       <div class="drop" id="qDrop" style="margin-top:8px">
         <div class="drop-hint">📎 צילום מסך: <b>Ctrl+V</b>, גרירה או <b>בחירת קובץ</b></div>
@@ -455,13 +688,14 @@
         <div class="thumbs"></div>
       </div>
       <div class="row" style="margin-top:8px">
-        <button class="btn" id="qGo" type="button" style="background:var(--purple)">✨ ניסוח הבאג</button> <span class="chip" data-aimode></span>
+        <button class="btn" id="qGo" type="button" style="background:var(--purple)">✨ ניסוח הבאג עם קלוד</button> <span class="aimode" data-aimode></span>
         <span class="notes" id="qWhy">הסביבה לפי הבחירה בטופס למטה</span>
       </div>
       <div id="qOut"></div>
     </section>
+    <div class="ordiv no-print"><span>או</span></div>
     <section class="card">
-      <h2>פתיחת באג חדש ב-Azure</h2>
+      <h2 class="way mine" id="bFormTitle">✍️ דרך 2 · ממלאים בעצמך</h2>
       <p class="sub">הבאג נפתח בספרינט שנבחר (ברירת מחדל: הנוכחי), עם צעדים לשחזור, שלבי אימות לתיקון וצילומי מסך. לפני השליחה תוצג לך תצוגה לאישור.</p>
       <div id="bugDone"></div>
       <form id="bugForm" class="stack" autocomplete="off">
@@ -496,7 +730,7 @@
           </div>
         </div>
         <div class="row">
-          <button class="btn" id="bSubmit" type="submit">🐞 פתיחת הבאג ב-Azure</button>
+          <button class="btn" id="bSubmit" type="submit">🐞 פתיחת הבאג באז׳ור</button>
           <button class="btn ghost" type="reset" id="bReset">ניקוי הטופס</button>
           <span class="notes" id="bRelated"></span>
         </div>
@@ -507,25 +741,25 @@
   <!-- ================= verify bug ================= -->
   <div class="view" id="v-verify">
     <section class="card no-print">
+      <div class="tabband no-print"><button class="on" data-go="verify">🔍 בדיקת באג</button><button data-go="bug">➕ פתיחת באג</button></div>
       <h2>בדיקת באג</h2>
-      <p class="sub">מכניסים מספר משימה, בודקים ב-DEV או בייצור, ושולחים את התוצאה ל-Azure בלחיצה.</p>
-      <form class="row" id="vForm">
+      <p class="sub">מכניסים מספר משימה, בודקים ב-DEV או בייצור, ושולחים את התוצאה לאז׳ור בלחיצה.</p>
+      <form class="row" id="vForm" style="gap:10px;align-items:center">
         <input id="vId" inputmode="numeric" placeholder="מספר משימה, למשל 1234" style="max-width:260px">
         <button class="btn" type="submit">טעינה</button>
-        <span class="notes">אפשר גם ללחוץ "בדיקה" ליד משימה בלשונית "המשימות שלי"</span>
+        <div class="row" style="gap:8px;align-items:center;margin-inline-start:auto"><b>סביבה:</b>
+          <div class="seg" id="vEnv"><button type="button" data-env="dev">DEV</button><button type="button" data-env="prod">ייצור</button></div>
+          <b>תצוגה:</b> <div class="seg" data-devseg><button type="button" data-device="desktop">🖥 מחשב</button><button type="button" data-device="mobile">📱 נייד</button></div></div>
       </form>
+      <div id="vWhere" style="margin-top:8px"></div>
     </section>
     <div class="split" id="vSplit" hidden>
       <section class="card" id="vBox"></section>
       <section class="card sticky stack" id="vSide">
-        <div class="row" style="gap:8px">
-          <div class="seg" id="vEnv"><button type="button" data-env="dev">DEV</button><button type="button" data-env="prod">ייצור</button></div>
-          <button class="btn" id="vRunBtn" type="button" style="background:var(--purple);flex:1">▶ בדיקה אוטומטית</button>
-        </div>
+        <button class="btn" id="vRunBtn" type="button" style="background:var(--purple);width:100%;font-size:16px;padding:12px">▶ בדיקה אוטומטית</button>
         <div class="notes" id="vRunHow"></div>
-        <div id="vWhere"></div>
         <div id="vAutoRes"></div>
-        <button class="btn mini ghost" id="vAutoBtn" type="button">✏️ לכוון את הבדיקה לפני שהיא רצה</button>
+        <button class="btn mini ghost" id="vAutoBtn" type="button" style="display:none"></button>
         <div id="vAuto" hidden></div>
         <details><summary class="notes" style="cursor:pointer">🔗 קישורים לדף</summary><div class="links" id="vLinks"></div></details>
         <div>
@@ -533,7 +767,7 @@
           <div class="choice"><button type="button" class="pass" data-r="pass">✅ תקין</button><button type="button" class="fail" data-r="fail">❌ לא תקין</button></div>
         </div>
         <div id="vPassOpts" hidden>
-          <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink)"><input type="checkbox" id="vClose" style="width:auto" checked> לסגור את המשימה ב-Azure</label>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink)"><input type="checkbox" id="vClose" style="width:auto" checked> לסגור את המשימה באז׳ור</label>
         </div>
         <div id="vFailOpts" hidden>
           <label for="vAssign" id="vAssignLabel">להחזיר למפתחת</label>
@@ -547,7 +781,7 @@
           <div class="thumbs"></div>
         </div>
         <div class="notes" id="vWhat"></div>
-        <button class="btn" id="vSubmit" type="button">שליחת התוצאה ל-Azure</button>
+        <button class="btn" id="vSubmit" type="button">שליחת התוצאה לאז׳ור</button>
       </section>
     </div>
   </div>
@@ -555,6 +789,7 @@
   <!-- ================= record a check ================= -->
   <div class="view" id="v-record">
     <section class="card">
+      <div class="tabband no-print"><button data-go="runs">🧪 הרצת בדיקה</button><button class="on" data-go="record">🎬 הקלטת בדיקה</button></div>
       <h2>🎬 הקלטת בדיקה</h2>
       <p class="sub">נפתח דפדפן שכבר מחובר לסביבה. בודקים בו כמו תמיד, וכל לחיצה והקלדה נשמרות, עם צילום מסך אחרי כל לחיצה. בסוף סוגרים את הדפדפן, ואז אפשר ליצור מההקלטה בדיקה אוטומטית קבועה, או לפתוח ממנה באג.</p>
       <div class="grid3">
@@ -580,15 +815,16 @@
   <!-- ================= reports ================= -->
   <div class="view" id="v-reports">
     <section class="card no-print">
-      <div class="row" style="margin-bottom:14px">
-        <h2 style="margin:0">דוחות</h2>
-        <div class="seg" id="repKind">
+      <div class="tabband" id="repKind">
           <button data-k="daily" class="on">סיכום יומי שלי</button>
           <button data-k="team">מצב כל המשימות בספרינט</button>
           <button data-k="monthly">דוח חודשי</button>
-        </div>
+      </div>
+      <div class="row" style="margin-bottom:14px">
+        <h2 style="margin:0">דוחות</h2>
       </div>
       <p class="sub" id="repDesc"></p>
+      <div class="schedbox" id="repSched"></div>
       <div class="row">
         <div id="repDateRow"><label for="repDate">תאריך</label><input type="date" id="repDate"></div>
         <div id="repMonthRow" hidden><label for="repMonth">חודש</label><input type="month" id="repMonth"></div>
@@ -623,9 +859,11 @@
         <h2 style="margin:0">🤖 סוכנים</h2>
         <span class="notes" title="כל סוכן עושה לבד עבודה של כמה שלבים: קורא משימות, מריץ בדיקות ובודק תוצאות. הסוכנים לא כותבים לאז'ור ולא משתמשים בטוקנים. הם מביאים לך דוח, ואת מחליטה מה לעשות בכפתורים שבדוח.">ℹ️ לא כותבים לאז'ור · 💰 בלי טוקנים</span>
       </div>
-      <div class="seg" id="agTabs" style="margin-bottom:12px"><button type="button" data-t="mine" class="on">📋 הסוכנים שלי</button><button type="button" data-t="more">🧰 סוכנים נוספים</button><button type="button" data-t="recent">📜 דוחות אחרונים</button></div>
+      <div class="tabband" id="agTabs"><button type="button" data-t="mine" class="on">🧪 בדיקת משימות</button><button type="button" data-t="more">🔔 תזכורות וכלים</button><button type="button" data-t="reports">📊 דוחות קבועים</button><button type="button" data-t="recent">📜 דוחות אחרונים</button></div>
+      <div class="agnext" id="agNext"></div>
       <div id="agList"></div>
       <div id="agMore" hidden></div>
+      <div id="agReports" hidden></div>
       <div id="agRecent" hidden></div>
     </section>
   </div>
@@ -710,10 +948,10 @@
       </div>
     </section>
     <section class="card">
-      <h2>🤖 Claude (תכנון בדיקות, ניסוח באגים, בדיקות מהקלטה)</h2>
-      <p class="sub">המערכת עובדת לפי הסדר הזה: אם יש מפתח API של החברה, היא משתמשת בו. אחרת, ב-Claude Code שמותקן ומחובר במחשב שמריץ את המסך. ואם אין אף אחד מהם, או ש-Claude לא ענה, היא מנסחת בעצמה לפי מילים, בלי AI.</p>
+      <h2>🤖 קלוד (תכנון בדיקות, ניסוח באגים, בדיקות מהקלטה)</h2>
+      <p class="sub">המערכת עובדת לפי הסדר הזה: אם יש מפתח API של החברה, היא משתמשת בו. אחרת, ב-קלוד קוד שמותקן ומחובר במחשב שמריץ את המסך. ואם אין אף אחד מהם, או ש-Claude לא ענה, היא מנסחת בעצמה לפי מילים, בלי AI.</p>
       <div id="aiStatus" class="alert" style="margin-bottom:10px"></div>
-      <label for="aiKey">מפתח API של Claude (מתחיל ב-sk-ant-)</label>
+      <label for="aiKey">מפתח API של קלוד (מתחיל ב-sk-ant-)</label>
       <div class="row" style="gap:8px">
         <input id="aiKey" type="password" dir="ltr" autocomplete="off" placeholder="sk-ant-..." style="flex:1">
         <button class="btn" type="button" id="aiKeySave">שמירה</button>
@@ -722,23 +960,26 @@
       <p class="notes" style="margin:6px 0 0">המפתח נשמר רק בשרת (בתיקייה .auth, שלא עולה לגיטהאב), ולא נשלח חזרה לדפדפן.</p>
     </section>
     <section class="card">
-      <h2>חיבור ל-Azure DevOps</h2>
-      <p class="sub">צריך לעשות את זה פעם אחת בלבד. אחר כך כל האפשרויות של Azure עובדות מכאן.</p>
+      <h2>חיבור לאז׳ור</h2>
+      <div class="row" style="gap:10px;align-items:center;margin:6px 0 10px"><b>אזור העבודה:</b>
+        <select id="azWs" title="מאיזה אזור באז'ור המשימות והבאגים" style="max-width:220px;width:auto"></select>
+        <span class="chip" id="azChip">אז׳ור…</span></div>
+      <p class="sub">צריך לעשות את זה פעם אחת בלבד. אחר כך כל האפשרויות של אז׳ור עובדות מכאן.</p>
       <div id="azState" style="margin-bottom:16px"></div>
       <ol class="how">
-        <li>ללחוץ על הכפתור "התחברות ל-Azure". ייפתח חלון Chrome</li>
+        <li>ללחוץ על הכפתור "התחברות לאז׳ור". ייפתח חלון Chrome</li>
         <li>להתחבר עם חשבון המיקרוסופט שלך, ובשאלה "Stay signed in?" לבחור <b>Yes</b></li>
-        <li>כשרשימת המשימות של Azure נטענת, החלון נסגר לבד וזהו</li>
+        <li>כשרשימת המשימות של אז׳ור נטענת, החלון נסגר לבד וזהו</li>
       </ol>
       <div class="row">
-        <button class="btn" id="azLogin">התחברות ל-Azure</button>
+        <button class="btn" id="azLogin">התחברות לאז׳ור</button>
         <button class="btn danger" id="azLogout" hidden>ניתוק</button>
       </div>
       <p class="notes">ההתחברות נשמרת רק במחשב שלך (בתיקייה ‎.auth) ולא עולה לגיט. השרת פתוח רק במחשב הזה. אם ההתחברות תפוג, פשוט לוחצים שוב על הכפתור.</p>
       <details class="sec" style="margin-top:16px">
         <summary>אפשרות נוספת: התחברות עם טוקן (למתקדמים)</summary>
         <ol class="how" style="margin-top:10px">
-          <li>לפתוח את <a href="https://dev.azure.com/your-org/_usersSettings/tokens" target="_blank">עמוד הטוקנים ב-Azure ↗</a></li>
+          <li>לפתוח את <a href="https://dev.azure.com/your-org/_usersSettings/tokens" target="_blank">עמוד הטוקנים באז׳ור ↗</a></li>
           <li>ללחוץ <b>New Token +</b>, לתת שם, ובחלק <b>Scopes</b> לסמן <b>Work Items</b> ← <b>Read &amp; write</b></li>
           <li>ללחוץ <b>Create</b>, להעתיק את הטוקן ולהדביק כאן</li>
         </ol>
@@ -810,7 +1051,18 @@ const saveCurrency = () => { try { localStorage.setItem('qa-run-currency', runCu
 let env = localStorage.getItem('qa-env') || 'dev';
 let data = null, timerId = null, cfg = null, lastSummary = null;
 
-function toast(t, ms = 2600) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); }
+// A required field left empty: red frame, the message under it, the cursor in it (until she types).
+function need(el, msg) {
+  el = typeof el === 'string' ? $(el) : el;
+  if (!el) return toast(msg);
+  el.classList.remove('need'); void el.offsetWidth; el.classList.add('need');
+  let m = el.nextElementSibling?.classList.contains('needmsg') ? el.nextElementSibling : null;
+  if (!m) { m = document.createElement('div'); m.className = 'needmsg'; el.after(m); }
+  m.textContent = '⚠️ ' + msg;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus();
+  el.addEventListener('input', () => { el.classList.remove('need'); m.remove(); }, { once: true });
+}
+function toast(t, ms = 4000) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); }
 /* ---------- the open project ---------- */
 function hashProject() { return (location.hash.match(/^#p=([\w-]+)/) || [])[1]; }
 function hashView() { const m = location.hash.match(/^#p=[\w-]+\/?(\w*)/); return m ? m[1] : location.hash.slice(1); }
@@ -835,8 +1087,8 @@ async function api(url, body) {
   return j;
 }
 function fail(e, box) {
-  // Not logged in to Azure: log in right here, and stay on the same screen.
-  const toSettings = e.code === 'NO_TOKEN' || e.code === 'AUTH' ? ' <button type="button" class="btn mini" data-az-login>🔑 להתחבר ל-Azure</button>' : '';
+  // Not logged in to אז׳ור: log in right here, and stay on the same screen.
+  const toSettings = e.code === 'NO_TOKEN' || e.code === 'AUTH' ? ' <button type="button" class="btn mini" data-az-login>🔑 להתחבר לאז׳ור</button>' : '';
   if (box) box.innerHTML = `<div class="alert bad">${esc(e.message)}${toSettings}</div>`;
   else toast(e.message, 4500);
 }
@@ -863,7 +1115,7 @@ function segSet(sel, attr, val) { $$(sel + ' button').forEach(b => b.classList.t
 /* ---------- tabs ---------- */
 // Outside a project: the projects, all my tasks, users and settings. Inside one: its own screens.
 const GLOBAL_VIEWS = ['projects', 'tasks', 'users', 'settings', 'bug', 'verify']; // bug / verify: opened from a task
-const PROJECT_VIEWS = ['runs', 'pages', 'tasks', 'bug', 'verify', 'record', 'agents', 'reports', 'psettings', 'settings'];
+const PROJECT_VIEWS = ['home', 'runs', 'pages', 'tasks', 'bug', 'verify', 'record', 'agents', 'reports', 'psettings', 'settings'];
 const VIEWS = PROJECT_ID ? PROJECT_VIEWS : GLOBAL_VIEWS;
 const onShow = { projects: () => loadProjects(), psettings: () => { renderProjectEdit(); loadLoginState(); }, pages: () => { const f = $('#aqFrame'); if (!f.src) f.src = '/aq/?project=' + encodeURIComponent(PROJECT_ID); }, users: () => loadUsers(), agents: () => loadAgents(), record: () => { setRecEnv(recEnv); loadRecordings(); }, tasks: () => !tasksLoaded && loadTasks(), bug: () => { fillTeam($('#bAssignee'), $('#bAssignee').value); fillSprints(); }, settings: () => { loadAzure(); loadLoginState(); } };
 async function loadLoginState() {
@@ -893,13 +1145,14 @@ function show(v) {
   if (v === 'settings' && curView && curView !== 'settings') backView = curView;
   curView = v;
   $$('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
-  $$('#pTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $$('#pTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (b.dataset.also || '').split(' ').includes(v)));
   $$('#gTabs button').forEach(b => b.classList.toggle('on', !PROJECT_ID && b.dataset.g === v));
   const h = PROJECT_ID ? `#p=${PROJECT_ID}/${v}` : '#' + v;
   if (location.hash !== h) history.replaceState(null, '', h);
   onShow[v]?.();
 }
 $$('#pTabs button').forEach(b => b.onclick = () => show(b.dataset.v));
+document.addEventListener('click', (e) => { const b = e.target.closest('.tabband [data-go]'); if (b) show(b.dataset.go); });
 // A main tab inside a project leaves the project (the page opens again without it).
 $$('#gTabs button').forEach(b => b.onclick = () => { if (PROJECT_ID) goFresh('#' + b.dataset.g); else show(b.dataset.g); });
 window.addEventListener('hashchange', () => {
@@ -907,6 +1160,16 @@ window.addEventListener('hashchange', () => {
   show(hashView());
 });
 
+// The screen the tests run on: a computer, or a phone (the site's mobile layout). Remembered on this computer.
+let device = (() => { try { return localStorage.getItem('qa-device') === 'mobile' ? 'mobile' : 'desktop'; } catch { return 'desktop'; } })();
+const runDevice = () => (device === 'mobile' ? 'mobile' : null);
+function setDevice(d) {
+  device = d === 'mobile' ? 'mobile' : 'desktop';
+  try { localStorage.setItem('qa-device', device); } catch {}
+  document.querySelectorAll('[data-device]').forEach(b => b.classList.toggle('on', b.dataset.device === device));
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-device]'); if (b) setDevice(b.dataset.device); });
+setTimeout(() => setDevice(device));
 function setEnv(e) { env = e; localStorage.setItem('qa-env', e); segSet('#env', 'env', e); segSet('#runEnv', 'env', e); loadAuth(); }
 $$('#env button').forEach(b => b.onclick = () => setEnv(b.dataset.env));
 
@@ -916,11 +1179,13 @@ const meta = () => (metaP ||= api('/api/azure/meta').catch(e => { metaP = null; 
 async function loadAzure() {
   const s = await api('/api/azure/status').catch(() => ({ connected: false }));
   const chip = $('#azChip');
-  chip.textContent = s.connected ? 'Azure · ' + s.user.name : 'Azure לא מחובר';
+  chip.textContent = s.connected ? 'אז׳ור · ' + s.user.name : 'אז׳ור לא מחובר';
   chip.classList.toggle('ok', s.connected);
+  // אז׳ור not connected: a red dot on the settings gear, seen from every screen.
+  document.querySelectorAll('.gearbtn, [data-g="settings"]').forEach(b => { b.classList.toggle('needs', !s.connected); if (!s.connected) b.title = 'הגדרות · אז׳ור לא מחובר'; });
   $('#azState').innerHTML = s.connected
-    ? `<div class="alert ok">✔ מחוברת ל-Azure DevOps בתור <b>${esc(s.user.name)}</b> ${s.user.email ? '(' + esc(s.user.email) + ')' : ''}</div>`
-    : `<div class="alert warn">עדיין לא מחוברת ל-Azure. ${esc(s.reason || '')}</div>`;
+    ? `<div class="alert ok">✔ מחוברת לאז׳ור בתור <b>${esc(s.user.name)}</b> ${s.user.email ? '(' + esc(s.user.email) + ')' : ''}</div>`
+    : `<div class="alert warn">עדיין לא מחוברת לאז׳ור. ${esc(s.reason || '')}</div>`;
   $('#azLogout').hidden = !s.connected;
   return s.connected;
 }
@@ -928,19 +1193,19 @@ $('#azSave').onclick = async () => {
   const pat = $('#azPat').value.trim();
   if (!pat) return toast('צריך להדביק טוקן');
   $('#azState').innerHTML = LOADING('בודק את הטוקן…');
-  try { await api('/api/azure/token', { pat }); $('#azPat').value = ''; metaP = null; tasksLoaded = false; toast('מחוברת ל-Azure ✔'); azBack(); }
+  try { await api('/api/azure/token', { pat }); $('#azPat').value = ''; metaP = null; tasksLoaded = false; toast('מחוברת לאז׳ור ✔'); azBack(); }
   catch (e) { toast(e.message, 4500); }
   loadAzure();
 };
 $('#azLogin').onclick = async () => {
   $('#azLogin').disabled = true;
   $('#azState').innerHTML = LOADING('נפתח חלון Chrome. התחברי בו עם חשבון המיקרוסופט שלך, והוא ייסגר לבד בסוף…');
-  try { await api('/api/azure/login', {}); metaP = null; tasksLoaded = false; toast('מחוברת ל-Azure ✔'); azBack(); }
+  try { await api('/api/azure/login', {}); metaP = null; tasksLoaded = false; toast('מחוברת לאז׳ור ✔'); azBack(); }
   catch (e) { toast(e.message, 5000); }
   finally { $('#azLogin').disabled = false; }
   loadAzure();
 };
-// After logging in to Azure: back to the screen she came from, loaded again.
+// After logging in to אז׳ור: back to the screen she came from, loaded again.
 function azBack() {
   const v = backView; backView = null;
   if (!v || v === 'settings') return;
@@ -954,11 +1219,11 @@ document.addEventListener('click', async (e) => {
   b.disabled = true; b.textContent = '⏳ נפתח חלון התחברות…';
   try {
     await api('/api/azure/login', {});
-    metaP = null; tasksLoaded = false; toast('מחוברת ל-Azure ✔');
+    metaP = null; tasksLoaded = false; toast('מחוברת לאז׳ור ✔');
     const v = curView || 'runs';
     show(v);
     if (v === 'verify' && $('#vId').value) loadItem($('#vId').value);
-  } catch (err) { toast(err.message, 5000); b.disabled = false; b.textContent = '🔑 להתחבר ל-Azure'; }
+  } catch (err) { toast(err.message, 5000); b.disabled = false; b.textContent = '🔑 להתחבר לאז׳ור'; }
 });
 $('#azLogout').onclick = async () => { await api('/api/azure/logout', {}); metaP = null; loadAzure(); };
 function fillTeam(sel, selected, extra) {
@@ -966,10 +1231,10 @@ function fillTeam(sel, selected, extra) {
     const people = [...m.team];
     if (extra?.uniqueName && !people.some(p => p.uniqueName === extra.uniqueName)) people.unshift({ ...extra, me: false });
     sel.innerHTML = '<option value="">— לא משויך —</option>' + people.map(p => `<option value="${esc(p.uniqueName)}" ${p.uniqueName === selected ? 'selected' : ''}>${esc(p.name)}${p.me ? ' (אני)' : ''}</option>`).join('');
-  }).catch(() => { sel.innerHTML = '<option value="">צריך חיבור ל-Azure</option>'; });
+  }).catch(() => { sel.innerHTML = '<option value="">צריך חיבור לאז׳ור</option>'; });
 }
 
-// The sprints of the Azure place, for the new bug form. The current one is chosen at first; a choice the user made is kept.
+// The sprints of the אז׳ור place, for the new bug form. The current one is chosen at first; a choice the user made is kept.
 let sprintsP = null;
 function fillSprints() {
   const sel = $('#bIter'), keep = sel.value;
@@ -1022,7 +1287,7 @@ let dashPages = [];
 let scopes = [];
 let draft = null;
 let runCtx = { index: null, auth: {} };
-// The Azure task this run checks (shown in the run history). Kept until the page is reloaded.
+// The אז׳ור task this run checks (shown in the run history). Kept until the page is reloaded.
 let runTask = '';
 const allPages = () => [];
 const allTags = () => Object.keys(runCtx.index || {}).sort();
@@ -1051,7 +1316,7 @@ function renderRunForm() {
       `${LANGS.map(([l, n]) => `<label class="${runLangs.includes(l) ? 'on' : ''}"><input type="checkbox" data-lang="${l}" ${runLangs.includes(l) ? 'checked' : ''}>${n}</label>`).join('')}</div>` +
       (PROJECT_ID && !LANGS.length ? `<div class="notes" style="margin-top:6px">כדי להריץ בשפות של האתר, כותבים אותן ב"הגדרות הפרויקט" ← "שפות האתר".</div>` : '') + `</div>` +
     `<div><label for="runCur">מטבע</label><select id="runCur"><option value="">ברירת המחדל של האתר</option>${CURS.map(([c, n]) => `<option value="${c}" ${runCurrency === c ? 'selected' : ''}>${n}</option>`).join('')}</select></div>` +
-    `<div><label for="runTask">מספר משימה ב-Azure שנבדקת (לא חובה)</label><input id="runTask" inputmode="numeric" dir="ltr" placeholder="למשל 1234" value="${esc(runTask)}"></div>` +
+    `<div><label for="runTask">מספר משימה באז׳ור שנבדקת (לא חובה)</label><input id="runTask" inputmode="numeric" dir="ltr" placeholder="למשל 1234" value="${esc(runTask)}"></div>` +
     (runLangs.length ? `<div class="full hint">הבדיקות ירוצו ב-${runLangs.length} שפות, אחת אחרי השנייה (${runLangs.map(l => LANG_HE[l]).join(', ')}), וכל שפה מקבלת דוח נפרד.</div>` : ''), 'grid2');
 }
 $('#runForm').addEventListener('change', (e) => {
@@ -1096,7 +1361,7 @@ function runSummary() {
   const a = runCtx.auth[env];
   if (a && !a.ok) warns.push(`ההתחברות ל-${ENV_LABEL[env]} פגה. בדיקות שצריכות התחברות ייכשלו.`);
   return `<div class="runsum ${env}">
-    <div class="big">${env === 'prod' ? '🟣 ריצה בסביבת ייצור' : '🔵 ריצה בסביבת DEV'}${total !== null ? ` · ${total} בדיקות` : ''}</div>
+    <div class="big">${env === 'prod' ? '🟣 ריצה בסביבת ייצור' : '🔵 ריצה ב-DEV'}${total !== null ? ` · ${total} בדיקות` : ''}</div>
     <ul><li>האתר: <span dir="ltr">${esc(cfg.envs[env]?.site || '')}</span></li><li>אזורים: <b dir="ltr">${scopes.map(s => '@' + esc(s)).join(' · ')}</b></li></ul>
     ${titles ? `<details class="picklist"><summary>✏️ רשימת הבדיקות שירוצו (אפשר להוריד סימון מבדיקה שלא צריך) · <b id="pickCount">${total}</b> נבחרו</summary>
       <div class="row" style="gap:6px;margin:6px 0"><button type="button" class="btn mini ghost" data-pickall="1">✓ הכל</button><button type="button" class="btn mini ghost" data-pickall="0">✕ כלום</button></div>
@@ -1127,7 +1392,7 @@ $('#runBtn').onclick = async () => {
   const only = picks.length && picked.length < picks.length ? { site: picked.map(c => c.dataset.title), dash: [] } : null;
   if (!isRunning) { $('#console').textContent = ''; $('#flog').innerHTML = ''; }
   localStorage.setItem('qa-run-env', env);
-  const body = { scopes, env, headed: $('#headed').checked, langs, currency: cur || null, only, task: runTask || null, data: draft };
+  const body = { device: runDevice(), scopes, env, headed: $('#headed').checked, langs, currency: cur || null, only, task: runTask || null, data: draft };
   const r = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) return toast('לא נבחרו בדיקות');
   const res = await r.json();
@@ -1136,7 +1401,7 @@ $('#runBtn').onclick = async () => {
   if (planFocus.length && $('#pFocusRes') && !$('#pFocusRes').innerHTML) runFocus();
 };
 
-/* ---------- a run in free words: Claude picks from the run screen's own choices, plus focused page checks ---------- */
+/* ---------- a run in free words: קלוד picks from the run screen's own choices, plus focused page checks ---------- */
 let planFocus = [];
 // A plan (new from the text, or a saved one) becomes the usual choices below, so it can be checked and changed before running.
 function applyPlan(r) {
@@ -1150,9 +1415,11 @@ function applyPlan(r) {
   renderRunSetup();
   $('#pOut').innerHTML = `<div class="alert ok" style="margin-top:8px">${esc(r.summary || 'הבחירות עודכנו למטה')}${r.task ? ` · משימה #${esc(r.task)}` : ''}</div>` + viaNote(r) +
     (planFocus.length ? `<div style="margin-top:8px"><b>נקודות לשים לב (בדיקה ממוקדת לכל אחת):</b><ul>${planFocus.map(f => `<li>${esc(f.title || f.url)} <span class="notes" dir="ltr">${esc(f.url)}</span>${[...(f.expectText || []).map(t => `צריך להופיע: "${t}"`), ...(f.absentText || []).map(t => `אסור שיופיע: "${t}"`), ...(f.noHebrew ? ['בלי עברית'] : []), ...(f.manual || []).map(t => `לבדוק בעין: ${t}`)].map(x => `<div class="notes">· ${esc(x)}</div>`).join('')}</li>`).join('')}</ul></div>` : '') +
-    `<div class="row" style="margin-top:8px">${siteOn || dashOn ? '<button class="btn" type="button" id="pRun">▶ להריץ את הבדיקות</button>' : ''}${planFocus.length ? '<button class="btn ghost" type="button" id="pFocus">🔍 להריץ רק את הבדיקות הממוקדות</button>' : ''}</div><div id="pFocusRes"></div>`;
-  $('#pRun')?.addEventListener('click', async () => { await $('#runBtn').onclick(); });
-  $('#pFocus')?.addEventListener('click', runFocus);
+    `<div class="row" style="margin-top:8px">${siteOn || dashOn || planFocus.length ? '<button class="btn" type="button" id="pRun">▶ להריץ</button>' : ''}<span class="notes">${[siteOn || dashOn ? 'הבדיקות שנבחרו למטה' : '', planFocus.length ? `${planFocus.length} בדיקות ממוקדות של הנקודות שלמעלה` : ''].filter(Boolean).join(' + ')}</span></div><div id="pFocusRes"></div>`;
+  $('#pRun')?.addEventListener('click', async () => {
+    if (siteOn || dashOn) await $('#runBtn').onclick();
+    if (planFocus.length) runFocus();
+  });
   $('#runSetup').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -1187,10 +1454,10 @@ $('#pSaved').addEventListener('click', async (e) => {
 
 $('#pGo').onclick = async () => {
   const text = $('#pText').value.trim();
-  if (!text) return toast('כתבי מה לבדוק');
+  if (!text) return need('#pText', 'כתבי כאן מה לבדוק, ואז לחצי שוב');
   if (!draft) return toast('הנתונים עוד נטענים, נסי שוב בעוד רגע');
   // While it plans the button is locked, and says so (so it is not taken for a broken button).
-  $('#pGo').disabled = true; $('#pGo').textContent = '⏳ מתכנן…'; $('#pOut').innerHTML = LOADING(aiMode?.mode === 'rules' ? 'מתכנן לפי המילים…' : 'Claude מתכנן את הבדיקה… (בערך חצי דקה)');
+  $('#pGo').disabled = true; $('#pGo').textContent = '⏳ מתכנן…'; $('#pOut').innerHTML = LOADING(aiMode?.mode === 'rules' ? 'מתכנן לפי המילים…' : 'קלוד מתכנן את הבדיקה… (בערך חצי דקה)');
   const options = {
     siteTabs: Object.fromEntries(allTags().map(s => [s, s])),
     languages: Object.fromEntries(LANGS), currencies: CURS.map(([c]) => c),
@@ -1242,7 +1509,7 @@ function setRunning(on, started) {
   if (on) { const t0 = started || Date.now(); timerId = setInterval(() => $('#timer').textContent = 'רץ… ' + fmt(Date.now() - t0), 500); }
 }
 // Hebrew names for the test titles: he-titles.js (shared with the Hebrew report page).
-// The chosen Azure place (the first workspace by default); links to tasks and bugs go there.
+// The chosen אז׳ור place (the first workspace by default); links to tasks and bugs go there.
 const AZ_ITEM = (id) => `${cfg?.azure?.url || 'https://dev.azure.com/your-org/Your%20Project'}/_workitems/edit/${id}`;
 const openTests = new Set();
 function checksTable(t) {
@@ -1279,7 +1546,7 @@ function renderSummary(s) {
   if (s !== lastSummary) { openTests.clear(); s.tests.forEach(t => (t.status === 'failed' || t.status === 'flaky') && openTests.add(t.key)); }
   lastSummary = s;
   $('#kPassed').textContent = s.passed; $('#kFailed').textContent = s.failed; $('#kFlaky').textContent = s.flaky;
-  $('#kSkipped').textContent = s.skipped; $('#kDur').textContent = fmt(s.duration); $('#lastEnv').textContent = s.env ? '· ' + s.env : '';
+  $('#kSkipped').textContent = s.skipped; $('#kDur').textContent = fmt(s.duration); $('#lastEnv').textContent = s.env ? '· ' + (s.env === 'DEV' ? 'DEV' : s.env) : '';
   const label = { passed: 'עבר', failed: 'נכשל', skipped: 'דולג', flaky: 'לא יציב' };
   renderAreaFilter(s.tests);
   $$('[data-kstatus]').forEach(k => k.classList.toggle('on', k.dataset.kstatus === $('#fStatus').value));
@@ -1340,7 +1607,7 @@ $('#tests').addEventListener('click', async (e) => {
   const u = e.target.closest('[data-unlink]');
   if (u) {
     const [i, id] = u.dataset.unlink.split(':'), t = lastSummary.tests[+i];
-    if (!(await confirmBox(`להסיר את השיוך לבאג #${id}?`, '<p class="notes" style="margin:0">רק השיוך נמחק, אצלך במחשב. הבאג עצמו ב-Azure לא משתנה.</p>', 'הסרה'))) return;
+    if (!(await confirmBox(`להסיר את השיוך לבאג #${id}?`, '<p class="notes" style="margin:0">רק השיוך נמחק, אצלך במחשב. הבאג עצמו באז׳ור לא משתנה.</p>', 'הסרה'))) return;
     try { t.bugs = (await api('/api/test-bugs', { key: t.key, id, remove: true })).bugs; renderSummary(lastSummary); } catch (err) { toast(err.message); }
     return;
   }
@@ -1355,14 +1622,14 @@ function failReason(t) {
 }
 async function linkBug(t) {
   const ok = await confirmBox('שיוך הבדיקה לבאג קיים', `<p style="margin:0 0 8px">${esc(heName(t))}</p>
-    <label for="lbId">מספר הבאג ב-Azure</label><input id="lbId" inputmode="numeric" placeholder="למשל 12345" style="margin-bottom:10px">
+    <label for="lbId">מספר הבאג באז׳ור</label><input id="lbId" inputmode="numeric" placeholder="למשל 12345" style="margin-bottom:10px">
     <label for="lbWhy">למה הבדיקה שייכת לבאג הזה?</label><textarea id="lbWhy" rows="3">${esc(failReason(t))}</textarea>
-    <p class="notes" style="margin:8px 0 0">השיוך נשמר רק אצלך במחשב. שום דבר לא נשלח ל-Azure.</p>`, 'שיוך');
+    <p class="notes" style="margin:8px 0 0">השיוך נשמר רק אצלך במחשב. שום דבר לא נשלח לאז׳ור.</p>`, 'שיוך');
   if (!ok) return;
   const id = $('#lbId').value.replace(/\D/g, ''), reason = $('#lbWhy').value.trim();
   if (!id || !reason) return toast('צריך מספר באג וסיבה');
   let title = '';
-  try { title = (await api('/api/azure/item?id=' + id)).title || ''; } catch { /* Azure not connected: the link is saved without the title */ }
+  try { title = (await api('/api/azure/item?id=' + id)).title || ''; } catch { /* אז׳ור not connected: the link is saved without the title */ }
   try { t.bugs = (await api('/api/test-bugs', { key: t.key, id, title, reason })).bugs; openTests.add(t.key); renderSummary(lastSummary); toast(`שויך לבאג #${id}`); }
   catch (err) { toast(err.message); }
 }
@@ -1386,19 +1653,19 @@ function runDetails(s) {
     <div style="padding:6px 18px">
       ${t.goal ? `<div><b>מטרה:</b> ${esc(t.goal)}</div>` : ''}
       ${t.notes.length ? `<div style="margin-top:4px"><b>צעדים ונתונים:</b><ol style="margin:4px 0">${t.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ol></div>` : ''}
-      ${t.checks.length ? `<table style="margin-top:4px"><tr><th>מה נבדק</th><th>צפוי</th><th>בפועל</th><th></th></tr>${t.checks.map(c => `<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}</td><td>${c.ok === null ? '—' : c.ok ? '✅' : '❌'}</td></tr>`).join('')}</table>` : ''}
+      ${t.checks.length ? `<table style="margin-top:4px"><tr><th>מה נבדק</th><th>צפוי</th><th>בפועל</th><th></th></tr>${t.checks.map(c => `<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}</td><td>${c.ok === null ? '👁 לא נבדק' : c.ok ? '✅' : '❌'}</td></tr>`).join('')}</table>` : ''}
       ${t.errorHe || t.error ? `<div class="notes" style="margin-top:4px">למה נכשל: ${esc(t.errorHe || String(t.error).split('\n')[0])}</div>` : ''}
     </div></details>`).join('') || '<div class="notes">אין בדיקות בריצה הזו</div>';
 }
 async function loadHistory() {
-  const h = (await api('/api/history').catch(() => [])).slice(-12).reverse();
+  const h = (await api('/api/history').catch(() => [])).filter(r => r.passed + r.failed + r.flaky > 0).slice(-12).reverse();
   $('#hist').innerHTML = h.length ? h.map(r => {
     const total = r.passed + r.failed + r.flaky, pct = total ? Math.round(r.passed / total * 100) : 0;
     const open = histOpen === r.id;
     return `<tr class="trow" ${r.id ? `data-hist="${esc(r.id)}" title="לחיצה: מה נבדק בריצה הזו"` : ''}><td>${new Date(r.at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</td>
-      <td>${r.task ? `<a href="${esc(r.taskUrl || AZ_ITEM(r.task))}" target="_blank">#${esc(r.task)}</a>` : '<span class="notes">—</span>'}</td><td>${ENV_LABEL[r.env] || r.env}</td><td>${r.lang ? esc(LANG_HE[r.lang] || r.lang) : '—'}${r.currency ? ` · ${esc(r.currency)}` : ''}</td><td>${esc(suiteLabel(r.suite))}</td>
+      <td>${r.task ? `<a href="${esc(r.taskUrl || AZ_ITEM(r.task))}" target="_blank">#${esc(r.task)}</a>` : '<span class="notes">—</span>'}</td><td>${ENV_LABEL[r.env] || r.env}${r.device === 'mobile' ? ' · 📱' : ''}</td><td>${r.lang ? esc(LANG_HE[r.lang] || r.lang) : r.suite === 'dashboard' ? 'עברית' : '<span class="notes" title="לא נבחרה שפה, אז האתר נבדק בשפה ששמורה למשתמש">שפת המשתמש</span>'}${r.currency ? ` · ${esc(r.currency)}` : ''}</td><td>${r.task && /^(recorded|bug-|task-)/.test(r.suite || '') ? 'הבדיקה של המשימה' : esc(suiteLabel(r.suite))}</td>
       <td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="meter" style="flex:1"><i style="width:${pct}%"></i></div><span>${pct}%</span></div></td><td>${r.passed}/${total}</td><td>${fmt(r.duration)}</td>
-      <td>${r.id ? `<a href="/he-report.html?id=${encodeURIComponent(r.id)}" target="_blank">📄 דוח ↗</a>` : ''}${r.report ? ` <a class="notes" href="${esc(r.report)}" target="_blank" title="הדוח הטכני של Playwright, באנגלית">טכני</a>` : ''} <span class="notes">${open ? '▴' : '▾'}</span></td></tr>
+      <td>${r.id ? `<a href="/he-report.html?id=${encodeURIComponent(r.id)}" target="_blank">📄 דוח ↗</a>` : ''}<span class="notes">${open ? '▴' : '▾'}</span></td></tr>
       ${open ? `<tr class="tdet"><td colspan="9" id="histDet">${LOADING('טוען מה נבדק…')}</td></tr>` : ''}`;
   }).join('') : '<tr><td colspan="9" class="notes">עדיין אין ריצות שמורות. כל ריצה מעכשיו תופיע כאן.</td></tr>';
 }
@@ -1484,7 +1751,7 @@ function batchDone(runs) {
   const rows = runs.map(r => {
     const total = r.passed + r.failed + r.flaky;
     return `<tr><td>${esc(ENV_LABEL[r.env] || r.env)}</td><td>${r.lang ? esc(LANG_HE[r.lang] || r.lang) : '—'}${r.currency ? ` · ${esc(r.currency)}` : ''}</td>
-      <td class="${r.failed ? 'bad' : ''}">${r.passed}/${total}${r.failed ? ` · ${r.failed} נכשלו` : ''}</td><td>${r.id ? `<a href="/he-report.html?id=${encodeURIComponent(r.id)}" target="_blank">📄 דוח ↗</a>` : ''}${r.report ? ` <a class="notes" href="${esc(r.report)}" target="_blank" title="הדוח הטכני של Playwright, באנגלית">טכני</a>` : ''}</td></tr>`;
+      <td class="${r.failed ? 'bad' : ''}">${r.passed}/${total}${r.failed ? ` · ${r.failed} נכשלו` : ''}</td><td>${r.id ? `<a href="/he-report.html?id=${encodeURIComponent(r.id)}" target="_blank">📄 דוח ↗</a>` : ''}</td></tr>`;
   }).join('');
   confirmBox(failed ? `❌ כל הריצות הסתיימו: ${failed} בדיקות נכשלו` : '✅ כל הריצות הסתיימו: הכל עבר',
     `<table class="checks"><thead><tr><th>סביבה</th><th>שפה</th><th>עברו</th><th>דוח</th></tr></thead><tbody>${rows}</tbody></table>
@@ -1504,11 +1771,13 @@ function section(title, obj, path) {
   const inner = Object.entries(obj).filter(([k]) => !k.startsWith('_')).map(([k, v]) => field([...path, k], k, v)).join('');
   return inner ? `<details class="sec"><summary>${esc(title)}</summary><div class="grid2" style="margin-top:12px">${inner}</div></details>` : '';
 }
+// Hebrew names for the common data sections (a project's own names are shown as they are).
+const DATA_HE = { defaults: 'ברירות מחדל', site: 'אתר', dashboard: 'דשבורד', tabs: 'לשוניות', autocomplete: 'השלמה אוטומטית בחיפוש', flights: 'טיסות', hotels: 'מלונות', cars: 'רכבים', tickets: 'כרטיסים', packages: 'חבילות', trips: 'טיולים', abroadHotels: 'מלונות בחו״ל', domesticHotels: 'מלונות בארץ', languages: 'השוואה לעברית', home: 'דף הבית', search: 'חיפוש', login: 'התחברות', products: 'מוצרים', cart: 'סל קניות', checkout: 'תשלום' };
 async function loadData() {
   data = await (await fetch('/api/data')).json();
   const walk = (obj, path, title) => {
     const own = section(title || 'כללי', obj, path);
-    const kids = Object.entries(obj).filter(([k, v]) => v && typeof v === 'object' && !Array.isArray(v) && !k.startsWith('_')).map(([k, v]) => walk(v, [...path, k], `${title ? title + ' · ' : ''}${k}`)).join('');
+    const kids = Object.entries(obj).filter(([k, v]) => v && typeof v === 'object' && !Array.isArray(v) && !k.startsWith('_')).map(([k, v]) => walk(v, [...path, k], `${title ? title + ' · ' : ''}${DATA_HE[k] || k}`)).join('');
     return own + kids;
   };
   $('#editor').innerHTML = walk(data, [], '') || '<p class="notes">אין נתונים</p>';
@@ -1611,7 +1880,7 @@ $('#bugForm').onsubmit = async (e) => {
   };
   if (!b.title || !b.actual) { toast('חסרים כותרת ותוצאה בפועל'); return (!b.title ? $('#bTitle') : $('#bActual')).focus(); }
   const who = b.assignee ? $('#bAssignee').selectedOptions[0].textContent : 'לא משויך';
-  const ok = await confirmBox('לפתוח את הבאג ב-Azure?', `<dl class="sum">
+  const ok = await confirmBox('לפתוח את הבאג באז׳ור?', `<dl class="sum">
     <dt>כותרת</dt><dd>${esc(b.title)}</dd>
     <dt>סביבה</dt><dd>${ENV_LABEL[b.env]} · ${esc(b.areaLabel)}</dd>
     <dt>חומרה</dt><dd>${esc($('#bSeverity').selectedOptions[0].textContent)} · עדיפות ${esc(b.priority)}</dd>
@@ -1620,7 +1889,7 @@ $('#bugForm').onsubmit = async (e) => {
     <dt>צילומי מסך</dt><dd>${b.files.length + b.artifacts.length}</dd>
     ${b.related ? `<dt>קשור למשימה</dt><dd>#${esc(b.related)}</dd>` : ''}</dl>`, 'פתיחת הבאג');
   if (!ok) return;
-  $('#bSubmit').disabled = true; $('#bugDone').innerHTML = LOADING('פותח באג ב-Azure…');
+  $('#bSubmit').disabled = true; $('#bugDone').innerHTML = LOADING('פותח באג באז׳ור…');
   try {
     const r = await api('/api/azure/bug', b);
     $('#bugDone').innerHTML = `<div class="alert ok">✔ הבאג נפתח: <a href="${esc(r.url)}" target="_blank"><b>#${r.id}</b> – ${esc(b.title)}</a></div>`;
@@ -1632,22 +1901,22 @@ $('#bugForm').onsubmit = async (e) => {
   finally { $('#bSubmit').disabled = false; }
 };
 
-/* ---------- Claude: which way the helpers work (API key / Claude Code here / word rules) ---------- */
+/* ---------- קלוד: which way the helpers work (API key / קלוד קוד here / word rules) ---------- */
 let aiMode = null;
-const AI_MODE_TEXT = { api: '🤖 Claude API (מפתח החברה)', local: '🤖 Claude Code במחשב הזה', rules: '📝 בלי AI: לפי מילים' };
+const AI_MODE_TEXT = { api: '🟢 קלוד מחובר (דרך מפתח החברה)', local: '🟢 קלוד מחובר ועובד במחשב הזה', rules: '⚪ קלוד לא מחובר: הניסוח לפי מילים בלבד' };
 const aiModeText = () => AI_MODE_TEXT[aiMode?.mode] || '';
 async function loadAiMode() {
   aiMode = await api('/api/ai/status').catch(() => null);
   $$('[data-aimode]').forEach(el => el.textContent = aiModeText());
   const box = $('#aiStatus'); if (!box || !aiMode) return;
   box.innerHTML = `<b>עכשיו:</b> ${esc(aiModeText())}${aiMode.model ? ` <span class="notes" dir="ltr">${esc(aiMode.model)}</span>` : ''}
-    <div class="notes" style="margin-top:4px">${aiMode.hasKey ? '✔ שמור מפתח API.' : 'אין מפתח API.'} ${aiMode.local ? 'Claude Code מותקן במחשב הזה.' : 'Claude Code לא מותקן במחשב הזה.'}</div>`;
+    <div class="notes" style="margin-top:4px">${aiMode.hasKey ? '✔ שמור מפתח API.' : 'אין מפתח API.'} ${aiMode.local ? 'קלוד קוד מותקן במחשב הזה.' : 'קלוד קוד לא מותקן במחשב הזה.'}</div>`;
   $('#aiKeyDel').hidden = !aiMode.hasKey;
 }
-// How an answer was made: by Claude, or by word rules (then it is worth a closer look).
+// How an answer was made: by קלוד, or by word rules (then it is worth a closer look).
 function viaNote(r) {
-  if (r?.via === 'rules') return `<div class="alert warn" style="margin-top:6px">📝 נוסח בלי AI, לפי המילים שכתבת${r.warning ? ` (Claude לא היה זמין: ${esc(r.warning)})` : ''}. כדאי לעבור על זה ולתקן.</div>`;
-  return r?.via ? `<div class="notes" style="margin-top:6px">${r.via === 'api' ? '🤖 נוסח על ידי Claude (API)' : '🤖 נוסח על ידי Claude (במחשב הזה)'}</div>` : '';
+  if (r?.via === 'rules') return `<div class="alert warn" style="margin-top:6px">📝 נוסח בלי AI, לפי המילים שכתבת${r.warning ? ` (קלוד לא היה זמין: ${esc(r.warning)})` : ''}. כדאי לעבור על זה ולתקן.</div>`;
+  return r?.via ? `<div class="notes" style="margin-top:6px">${r.via === 'api' ? '🤖 נוסח על ידי קלוד (API)' : '🤖 נוסח על ידי קלוד (במחשב הזה)'}</div>` : '';
 }
 $('#aiKeySave').onclick = async () => {
   const key = $('#aiKey').value.trim(); if (!key) return toast('הדביקי את המפתח');
@@ -1655,7 +1924,7 @@ $('#aiKeySave').onclick = async () => {
 };
 $('#aiKeyDel').onclick = async () => { await api('/api/ai/key', { key: '' }); toast('המפתח הוסר'); loadAiMode(); };
 
-/* ---------- the Azure place: the first workspace by default, or another organization / project ---------- */
+/* ---------- the אז׳ור place: the first workspace by default, or another organization / project ---------- */
 function renderAzWs() {
   const az = cfg?.azure; const sel = $('#azWs');
   sel.hidden = !az || az.list.length < 2;
@@ -1692,22 +1961,23 @@ $('#credState').addEventListener('click', async (e) => {
   loadCreds(await api('/api/creds', { env: b.dataset.credDel, remove: true }));
 });
 
-/* ---------- quick bug: a few words / a screenshot → Claude fills the form → the usual confirmation ---------- */
+/* ---------- quick bug: a few words / a screenshot → קלוד fills the form → the usual confirmation ---------- */
 $('#qGo').onclick = async () => {
   const text = $('#qText').value.trim();
-  if (!text && !quickDrop.files.length) return toast('כתבי כמה מילים או הדביקי צילום מסך');
-  $('#qGo').disabled = true; $('#qGo').textContent = '⏳ מנסח…'; $('#qOut').innerHTML = LOADING(aiMode?.mode === 'rules' ? 'מנסח לפי המילים…' : 'Claude מנסח את הבאג… (בערך חצי דקה)');
+  if (!text && !quickDrop.files.length) return need('#qText', 'כתבי כאן כמה מילים על הבאג, או הדביקי צילום מסך');
+  $('#qGo').disabled = true; $('#qGo').textContent = '⏳ מנסח…'; $('#qOut').innerHTML = LOADING(aiMode?.mode === 'rules' ? 'מנסח לפי המילים…' : 'קלוד מנסח את הבאג… (בערך חצי דקה)');
   try {
     const pages = (data?.dashboard?.pages || []).map(p => ({ name: p.name, path: p.path }));
     const r = await api('/api/ai/bug', { text, env: bugEnv, files: quickDrop.files, pages });
     fillBugFromAi(r, [...quickDrop.files], []);
-    $('#qOut').innerHTML = '<div class="alert ok" style="margin-top:8px">✔ הטופס מולא. אפשר לתקן בו מילים, ואז לאשר את הפתיחה.</div>' + viaNote(r);
+    $('#qOut').innerHTML = '<div class="alert ok" style="margin-top:8px">✔ קלוד מילא את הטופס למטה. אפשר לתקן בו מילים, ואז לאשר את הפתיחה.</div>' + viaNote(r);
+    $('#bFormTitle').textContent = '✅ בדיקה ואישור לפני פתיחה באז׳ור';
     quickDrop.reset(); $('#qText').value = '';
     $('#bugForm').requestSubmit();
   } catch (err) { fail(err, $('#qOut')); }
-  finally { $('#qGo').disabled = false; $('#qGo').textContent = '✨ ניסוח הבאג'; }
+  finally { $('#qGo').disabled = false; $('#qGo').textContent = '✨ ניסוח הבאג עם קלוד'; }
 };
-// Claude's bug draft into the bug form, with the screenshots (pasted files / saved screenshots).
+// קלוד's bug draft into the bug form, with the screenshots (pasted files / saved screenshots).
 function fillBugFromAi(r, files, artifacts) {
   $('#bugForm').reset(); bugDrop.reset(); bugError = ''; bugFromKey = null; bugRelated = null; showBugRelated();
   if (cfg.areas[r.area]) $('#bArea').value = r.area;
@@ -1734,7 +2004,12 @@ $('#rStart').onclick = async () => {
   } catch (err) { fail(err, $('#rOut')); }
   finally { $('#rStart').disabled = false; }
 };
-$('#rStop').onclick = () => api('/api/record/stop', {}).catch(() => {});
+$('#rStop').onclick = async () => {
+  const btn = $('#rStop'); btn.disabled = true; btn.textContent = '⏳ מסיים…';
+  try { await api('/api/record/stop', {}); toast('ההקלטה הסתיימה ונשמרה'); await loadRecordings(); }
+  catch (e) { toast('לא הצלחתי לעצור את ההקלטה: ' + e.message, 6000); }
+  finally { btn.disabled = false; btn.textContent = '⏹ סיום הקלטה'; }
+};
 es.addEventListener('agent', (e) => { const r = JSON.parse(e.data); agState = { ...(agState || {}), current: r }; if ($('#v-agents').classList.contains('on')) { renderAgentRun(r); if (r.status !== 'running') loadAgents(); } if (r.status === 'done' && r.why === 'יומי') toast(`${r.icon} ${r.title} סיים: ${r.result?.text || ''}`, 8000); });
 es.addEventListener('record', (e) => { const r = JSON.parse(e.data); if (!recSel || recSel === r.id) { recSel = r.id; renderRec(r); } if (!r.recording) loadRecordings(); });
 async function loadRecordings() {
@@ -1759,12 +2034,12 @@ function renderRec(r) {
       <fieldset class="fs"><legend>🧪 ליצור מזה בדיקה אוטומטית</legend>
         <label for="rName">שם הבדיקה</label><input id="rName" placeholder="למשל: הוספת פריט לסל">
         <label for="rWhat" style="margin-top:6px">מה הבדיקה צריכה לראות</label><textarea id="rWhat" rows="3" placeholder="למשל: יש תוצאות, המחיר באירו, הכפתור Select Rooms מופיע">${esc(r.notes || '')}</textarea>
-        <button class="btn" type="button" id="rMakeTest" style="margin-top:8px">✨ ליצור בדיקה</button> <span class="chip" data-aimode>${aiModeText()}</span><div id="rTestOut"></div></fieldset>
+        <button class="btn" type="button" id="rMakeTest" style="margin-top:8px">✨ ליצור בדיקה עם קלוד</button> <span class="aimode" data-aimode>${aiModeText()}</span><div id="rTestOut"></div></fieldset>
       <fieldset class="fs"><legend>🐞 לפתוח מזה באג</legend>
         <label for="rBugText">מה לא תקין (כמה מילים)</label><textarea id="rBugText" rows="3" placeholder="למשל: אחרי הלחיצה על Select Rooms הדף נתקע"></textarea>
-        <button class="btn" type="button" id="rMakeBug" style="margin-top:8px;background:var(--purple)">✨ לנסח באג מההקלטה</button> <span class="chip" data-aimode>${aiModeText()}</span><div id="rBugOut"></div></fieldset></div>`}`;
+        <button class="btn" type="button" id="rMakeBug" style="margin-top:8px;background:var(--purple)">✨ לנסח באג מההקלטה עם קלוד</button> <span class="aimode" data-aimode>${aiModeText()}</span><div id="rBugOut"></div></fieldset></div>`}`;
   $('#rMakeTest')?.addEventListener('click', async () => {
-    const out = $('#rTestOut'); $('#rMakeTest').disabled = true; out.innerHTML = LOADING(aiMode?.mode === 'rules' ? 'יוצר את הבדיקה מההקלטה ובודק שהיא נטענת…' : 'Claude כותב את הבדיקה ובודק שהיא נטענת… (עד דקה)');
+    const out = $('#rTestOut'); $('#rMakeTest').disabled = true; out.innerHTML = LOADING(aiMode?.mode === 'rules' ? 'יוצר את הבדיקה מההקלטה ובודק שהיא נטענת…' : 'קלוד כותב את הבדיקה ובודק שהיא נטענת… (עד דקה)');
     try {
       const t = await api('/api/record/test', { id: r.id, name: $('#rName').value.trim(), notes: $('#rWhat').value.trim() });
       runCtx.index = null; api('/api/tests').then(i => { runCtx.index = i; renderRunSetup(); }).catch(() => {});
@@ -1775,7 +2050,7 @@ function renderRec(r) {
     finally { $('#rMakeTest').disabled = false; }
   });
   $('#rMakeBug')?.addEventListener('click', async () => {
-    const out = $('#rBugOut'); $('#rMakeBug').disabled = true; out.innerHTML = LOADING(aiMode?.mode === 'rules' ? 'מנסח את הבאג מההקלטה…' : 'Claude מנסח את הבאג מההקלטה… (בערך חצי דקה)');
+    const out = $('#rBugOut'); $('#rMakeBug').disabled = true; out.innerHTML = LOADING(aiMode?.mode === 'rules' ? 'מנסח את הבאג מההקלטה…' : 'קלוד מנסח את הבאג מההקלטה… (בערך חצי דקה)');
     try {
       const pages = (data?.dashboard?.pages || []).map(p => ({ name: p.name, path: p.path }));
       const b = await api('/api/ai/bug', { text: $('#rBugText').value.trim(), env: r.env, recordingId: r.id, pages });
@@ -1794,9 +2069,9 @@ let item = null, verEnv = 'dev', verResult = null;
 $('#vForm').onsubmit = (e) => { e.preventDefault(); loadItem($('#vId').value); };
 async function loadItem(id) {
   id = String(id || '').replace(/\D/g, '');
-  if (!id) return toast('צריך מספר משימה');
+  if (!id) return need('#vId', 'כתבי כאן מספר משימה');
   $('#vId').value = id; show('verify');
-  $('#vSplit').hidden = false; $('#vSide').hidden = true; $('#vBox').innerHTML = LOADING('טוען את המשימה מ-Azure…');
+  $('#vSplit').hidden = false; $('#vSide').hidden = true; $('#vBox').innerHTML = LOADING('טוען את המשימה מאז׳ור…');
   try {
     item = await api('/api/azure/item?id=' + id);
     const isProd = item.tags.some(t => t.toLowerCase() === cfg.tags.prod.toLowerCase());
@@ -1812,7 +2087,7 @@ function renderItem() {
   const pic = it.files.filter(f => f.image).map(f => `<a href="${f.proxy}" target="_blank"><img src="${f.proxy}" alt="${esc(f.name)}" style="max-height:120px"></a>`).join(' ');
   const other = it.files.filter(f => !f.image).map(f => `<a href="${f.proxy}" target="_blank">📎 ${esc(f.name)}</a>`).join(' · ');
   $('#vBox').innerHTML = `
-    <div class="row" style="gap:8px"><button type="button" class="btn mini" id="vEdit">✏️ עריכת המשימה</button><a href="${esc(it.url)}" target="_blank" class="btn mini ghost">פתיחה ב-Azure ↗</a><span class="notes">${esc(it.type)}</span></div>
+    <div class="row" style="gap:8px"><button type="button" class="btn mini" id="vEdit">✏️ עריכת המשימה</button><a href="${esc(it.url)}" target="_blank" class="btn mini ghost">פתיחה באז׳ור ↗</a><span class="notes">${esc(it.type)}</span></div>
     <h2 style="margin:10px 0 4px">#${it.id} – ${esc(it.title)}</h2>
     <div class="facts">
       <span class="pill gray">${esc(it.state)}</span>
@@ -1848,7 +2123,7 @@ async function loadAgents() {
     const d = await api('/api/agents');
     agList = d.list; agState = d.state; agSettings = d.settings;
     renderAgents();
-    // The tags of the project, to choose from (once; without Azure the chosen tags still show).
+    // The tags of the project, to choose from (once; without אז׳ור the chosen tags still show).
     if (!agTags.length) api('/api/azure-tags').then(t => { agTags = t; renderAgents(); }).catch(() => {});
   } catch (e) { fail(e, $('#agList')); }
 }
@@ -1857,7 +2132,7 @@ const agOpen = new Set(); // presets whose settings are open
 function showAgTab(t) {
   agTab = t;
   $$('#agTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  $('#agList').hidden = t !== 'mine'; $('#agMore').hidden = t !== 'more'; $('#agRecent').hidden = t !== 'recent';
+  $('#agList').hidden = t !== 'mine'; $('#agMore').hidden = t !== 'more'; $('#agRecent').hidden = t !== 'recent'; $('#agReports').hidden = t !== 'reports';
 }
 $$('#agTabs button').forEach(b => b.onclick = () => showAgTab(b.dataset.t));
 const agWhen = (t) => { const d = new Date(t); return (d.toDateString() === new Date().toDateString() ? 'היום ' : d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }) + ' ') + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }); };
@@ -1883,9 +2158,12 @@ function renderAgents() {
     catch (e) { fail(e); }
   });
   bindPresets();
-  if (agState?.current) renderAgentRun(agState.current);
-  const recent = (agState?.recent || []).filter(r => r.id !== agState?.current?.id);
-  $('#agTabs [data-t=recent]').textContent = `📜 דוחות אחרונים${recent.length ? ` (${recent.length})` : ''}`;
+  // The run box shows only a run that is going on now or ended in the last 3 hours; older ones are in "recent".
+  const cur = agState?.current, fresh = cur && (cur.status === 'running' || Date.now() - (cur.ended || cur.started) < 3 * 3600e3) ? cur : null;
+  if (fresh) renderAgentRun(fresh); else $('#agNow').hidden = true;
+  const recent = (agState?.recent || []).filter(r => r.id !== fresh?.id);
+  $('#agTabs [data-t=recent]').textContent = '📜 היסטוריה';
+  renderAgReports();
   $('#agRecent').innerHTML = recent.length ? recent.map((r, i) => `<details data-run-id="${esc(r.id)}" style="border-bottom:1px solid var(--line);padding:6px 0"><summary style="cursor:pointer">${r.icon} <b>${esc(r.title)}</b> · ${agWhen(r.started)}${r.why === 'יומי' ? ' · ⏰ קבוע' : ''} · ${r.status === 'error' ? '⚠️ ' + esc(r.error) : esc(r.result?.text || '')}</summary><div data-recent="${i}"></div></details>`).join('')
     : '<p class="empty">עוד לא הופעלו סוכנים</p>';
   $$('#agRecent details').forEach((d, i) => d.ontoggle = () => { if (d.open) d.querySelector('[data-recent]').innerHTML = agentReport(recent[i]); bindAgentReport(d, recent[i]); });
@@ -2039,6 +2317,7 @@ function agentReport(r) {
       <div><b>${ic} <a href="${esc(x.url || '#')}" target="_blank">#${esc(x.id)}</a> ${esc(x.title)}</b> · ${esc(label)}${x.total ? ` (${x.passed}/${x.total})` : ''}</div>
       <div class="notes">${x.placeHe ? `<span data-place-of="${esc(x.id)}">${(x.place === 'unknown' ? '❔ ' : x.place === 'dashboard' ? '📊 ' : '🌐 ') + esc(x.placeHe)}${x.placeHow === 'guess' ? ' (ניחוש לפי המילים)' : ''}</span>
         ${x.placeHow === 'guess' || x.placeHow === 'none' || x.placeHow === 'set' ? `<button type="button" class="btn mini ghost" data-set-place="${esc(x.id)}" data-place="site">🌐 אתר</button><button type="button" class="btn mini ghost" data-set-place="${esc(x.id)}" data-place="dashboard">📊 דשבורד</button>` : ''} · ` : ''}${x.handoff ? `מסירה: ${esc(x.by)}${x.at ? ' · ' + new Date(x.at).toLocaleDateString('he-IL') : ''} · ${x.risks} דברים שעלולים להישבר` : 'אין מסירה מהמפתחת'}${x.assignedTo ? ' · משויך ל' + esc(x.assignedTo) : ''}</div>
+      ${x.auto ? `<div class="notes">🧪 נבדק ב${esc(x.auto.label)}, כי אין בדיקה במסירה. הבדיקות נבחרו לפי: ${esc(x.auto.why.join(', '))}. הן לא נכתבו במיוחד למשימה, אז כדאי לבדוק גם בעין.</div>` : x.autoNone ? '<div class="notes">לא נמצאה בדיקה קיימת שמתאימה למשימה</div>' : ''}
       ${x.open?.length ? `<div class="notes" style="color:var(--warn)">❓ ${x.open.length} שאלות פתוחות של המפתחת</div>` : ''}
       ${x.error ? `<div class="notes" style="color:var(--bad)">${esc(x.error).slice(0, 200)}</div>` : ''}
       <div class="row" style="gap:6px;margin-top:4px">
@@ -2067,7 +2346,7 @@ function bindAgentReport(box, r) {
   const env = r.result?.env || 'dev';
   const markList = async (list) => {
     const what = (x) => env === 'prod' ? 'הערה "תקין" · סגירת המשימה' : `הערה "תקין" · תגית "${cfg.tags.devOk}"${x.returnTo ? ' · העברה אל ' + x.returnTo.name : ' · בלי העברה (לא ידוע ממי הגיעה)'}`;
-    const ok = await confirmBox(`לסמן ${list.length === 1 ? 'את המשימה' : list.length + ' משימות'} ב-Azure?`, `<ul class="acts">${list.map(x => `<li><b>#${esc(x.id)}</b> ${esc(x.title)}<br><span class="notes">${esc(what(x))}</span></li>`).join('')}</ul>`, 'סימון ב-Azure');
+    const ok = await confirmBox(`לסמן ${list.length === 1 ? 'את המשימה' : list.length + ' משימות'} באז׳ור?`, `<ul class="acts">${list.map(x => `<li><b>#${esc(x.id)}</b> ${esc(x.title)}<br><span class="notes">${esc(what(x))}</span></li>`).join('')}</ul>`, 'סימון באז׳ור');
     if (!ok) return;
     for (const x of list) {
       try {
@@ -2082,7 +2361,7 @@ function bindAgentReport(box, r) {
     tasksLoaded = false;
     const inner = box.querySelector('[data-recent]');
     if (inner) { inner.innerHTML = agentReport(r); bindAgentReport(box, r); } else renderAgentRun(r);
-    toast('סומן ב-Azure ✔');
+    toast('סומן באז׳ור ✔');
   };
   box.querySelectorAll('[data-nudge-copy]').forEach(b => b.onclick = async () => {
     const t = box.querySelector(`[data-nudge-msg="${b.dataset.nudgeCopy}"]`).value;
@@ -2164,11 +2443,15 @@ function bindHandoff() {
 function updateRunBtn() {
   if (!item) return;
   const h = item.handoff;
-  $('#vRunBtn').textContent = `▶ בדיקה אוטומטית ב${verEnv === 'prod' ? 'ייצור' : '-DEV'}`;
-  $('#vRunHow').textContent = h?.code ? `לפי הבדיקה שהמפתחת ${h.by} כתבה במסירה` : 'בדיקה בסיסית: הדף מהמשימה נטען בלי שגיאות (אין בדיקה במסירה)';
+  $('#vRunBtn').textContent = '▶ בדיקה אוטומטית';
+  $('#vRunHow').textContent = h?.code ? `לפי הבדיקה שהמפתחת ${h.by} כתבה במסירה` : 'הבדיקה נבנית מהמשימה: מהתיאור, מ"אימות התיקון" ומהערות המפתחים. קודם רואים את הצעדים ומה ייבדק, ורק אחרי אישור היא רצה.';
 }
 $('#vRunBtn').onclick = () => {
   if (item?.handoff?.code) return runHandoffTest();
+  bugTestStart();
+};
+// The basic check of one page (the old way), still offered from the bug-test box.
+function basicCheck() {
   renderAuto();
   if (!/^https?:\/\//.test($('#aUrl').value.trim())) {
     $('#vAuto').hidden = false; $('#vAutoBtn').hidden = true;
@@ -2176,13 +2459,114 @@ $('#vRunBtn').onclick = () => {
   }
   runAuto();
 };
+/* ---------- a full test from the bug ("אימות התיקון"): קלוד writes it, she approves, then it runs ---------- */
+let bugDraftRes = null, bugPlan = null;
+// The steps and checks written in a test's code (for a test saved before plans were kept).
+const codeTexts = (code, fn) => [...new Set([...String(code || '').matchAll(new RegExp('\\b' + fn + '\\(\\s*([\'"`])((?:\\\\.|(?!\\1)[^\\n])*)\\1', 'g'))].map(m => m[2].replace(/\$\{[^}]*\}/g, '…').replace(/\\(.)/g, '$1')))];
+function planHtml(p, note = '') {
+  const steps = p.steps?.length ? p.steps : codeTexts(p.code, 'step');
+  const checks = p.checks?.length ? p.checks : codeTexts(p.code, 'check');
+  return `<div class="plan">
+    <h4>🧪 ${esc(p.title || 'בדיקה מלאה מהמשימה')}</h4>
+    ${p.basis?.length ? `<div class="notes">נבנתה לפי: ${p.basis.map(esc).join(' · ')}</div>` : ''}
+    ${steps.length ? `<div class="sec"><b>הצעדים שהבדיקה עושה (${steps.length})</b><ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
+    ${checks.length ? `<div class="sec"><b>מה נבדק (${checks.length})</b><ul class="ok">${checks.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
+    ${p.manual?.length ? `<div class="sec"><b>נשאר לבדוק בעין</b><ul class="eye">${p.manual.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
+    ${note ? `<div class="notes">${esc(note)}</div>` : ''}
+    ${p.code ? `<details><summary class="notes" style="cursor:pointer">הקוד של הבדיקה (למתכנתים)</summary><pre dir="ltr" style="white-space:pre-wrap;font-size:12px;max-height:360px;overflow:auto;background:#fff;padding:8px;border-radius:8px">${esc(p.code)}</pre></details>` : ''}
+  </div>`;
+}
+async function bugTestStart() {
+  const id = item.id, out = $('#vAutoRes');
+  $('#vAuto').hidden = true;
+  out.innerHTML = LOADING('בודק אם כבר נבנתה בדיקה לבאג הזה…');
+  try {
+    const { saved } = await api(`/api/bug/test?id=${id}`);
+    if (item?.id !== id) return;
+    if (!saved) return bugTestBuild();
+    bugPlan = { ...(saved.plan || {}), code: saved.code };
+    out.innerHTML = planHtml(bugPlan, '✔ הבדיקה כבר נבנתה ונשמרה. הרצה חוזרת לא משתמשת ב-Claude.') + `<div class="row" style="gap:6px;margin-top:10px">
+      <button class="btn" type="button" id="btRun" style="flex:1">▶ להריץ ב${ENV_LABEL[verEnv]}</button><button class="btn ghost" type="button" id="btNew">🔄 לבנות מחדש</button></div>`;
+    $('#btRun').onclick = () => runBugTest({ area: saved.area, code: saved.code, saved: true });
+    $('#btNew').onclick = bugTestBuild;
+  } catch (e) { fail(e, out); }
+}
+async function bugTestBuild() {
+  const id = item.id, out = $('#vAutoRes'), btn = $('#vRunBtn');
+  btn.disabled = true;
+  out.innerHTML = LOADING('קלוד קורא את המשימה, את "אימות התיקון" ואת הערות המפתחים, ובונה את צעדי הבדיקה… זה לוקח 2–4 דקות');
+  try {
+    const d = await api('/api/bug/test-draft', { id });
+    if (item?.id !== id) return;
+    bugDraftRes = d;
+    if (!d.code) {
+      out.innerHTML = `<div class="alert warn">קלוד לא זמין כרגע, ולכן אי אפשר לבנות את הבדיקה מהמשימה.${d.warning ? `<br><small>${esc(d.warning)}</small>` : ''}</div>`;
+      return;
+    }
+    bugPlan = d;
+    out.innerHTML = planHtml(d, 'הבדיקה רק קוראת: היא לא ממלאת פרטים, לא משלמת ולא שומרת.') + `<div class="row" style="gap:6px;margin-top:10px">
+      <button class="btn" type="button" id="btOk" style="flex:1">✅ מאשרת · להריץ ב${ENV_LABEL[verEnv]}</button><button class="btn ghost" type="button" id="btNew">🔄 לבנות שוב</button></div>`;
+    $('#btOk').onclick = () => runBugTest({ area: d.area, code: d.code });
+    $('#btNew').onclick = bugTestBuild;
+    return;
+    out.innerHTML = `<div class="autobox">
+      <h4>🧪 ${esc(d.title || 'בדיקה מלאה מהבאג')}</h4>
+      <div><label>מה ייבדק אוטומטית (${d.checks.length})</label><ul class="acts" style="font-size:14px">${d.checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>
+      ${d.manual?.length ? `<div><label>נשאר לבדוק בעין</label><ul class="acts" style="font-size:14px">${d.manual.map(c => `<li>👁 ${esc(c)}</li>`).join('')}</ul></div>` : ''}
+      <details><summary style="cursor:pointer">הקוד של הבדיקה (${d.area === 'dashboard' ? 'דשבורד' : 'אתר'})</summary><pre dir="ltr" style="white-space:pre-wrap;font-size:12px;max-height:360px;overflow:auto">${esc(d.code)}</pre></details>
+      <p class="notes" style="margin:0">הבדיקה רק קוראת: היא לא ממלאת פרטים, לא משלמת ולא שומרת. ${d.via === 'rules' ? '' : `נכתבה על ידי קלוד (${d.via === 'api' ? 'API' : 'קלוד קוד'}).`}</p>
+      <div class="row" style="gap:6px"><button class="btn" type="button" id="btOk">✅ מאשרת. לשמור ולהריץ ב${verEnv === 'prod' ? 'ייצור' : 'DEV'}</button>
+        <button class="btn ghost" type="button" id="btNew">🔄 לבנות שוב</button><button class="btn ghost" type="button" id="btBasic">בדיקה בסיסית של דף אחד</button></div></div>`;
+    $('#btOk').onclick = () => runBugTest({ area: d.area, code: d.code });
+    $('#btNew').onclick = bugTestBuild;
+    $('#btBasic').onclick = basicCheck;
+  } catch (e) { fail(e, out); }
+  finally { btn.disabled = false; }
+}
+async function runBugTest({ area, code, saved = false }) {
+  const id = item.id, btn = $('#vRunBtn'), out = $('#vAutoRes');
+  btn.disabled = true; out.innerHTML = LOADING(saved ? 'בודק שהבדיקה נטענת…' : 'שומר את הבדיקה ובודק שהיא נטענת…');
+  try {
+    const p = bugPlan || {};
+    const t = await api('/api/bug/test-save', { id, code, area, plan: { title: p.title, basis: p.basis, steps: p.steps, checks: p.checks, manual: p.manual } });
+    if (!t.titles.length) throw new Error('לא נמצאו בדיקות בקובץ');
+    const dash = t.area === 'dashboard';
+    await runTaskTest(id, t.titles, dash, `bug-${id}.spec`);
+  } catch (e) { fail(e, out); }
+  finally { btn.disabled = false; }
+}
+// Runs the given tests of one task's file, waits for the run and shows the results (handoff test or bug test).
+async function runTaskTest(id, titles, dash, marker) {
+  const out = $('#vAutoRes');
+  await api('/api/run', { env: verEnv, device: runDevice(), scopes: [marker.replace(/.spec$/, '')], task: String(id), only: { site: titles, dash: [] } });
+  out.innerHTML = LOADING(`הבדיקה רצה ב-${ENV_LABEL[verEnv]}… זה לוקח כמה דקות`) + (bugPlan && marker.startsWith('bug-') ? planHtml(bugPlan) : '');
+  for (let i = 0; i < 360; i++) {
+    await new Promise(r => setTimeout(r, 5000));
+    const q = await api('/api/queue').catch(() => null);
+    if (q && !q.current && !q.queue.length) break;
+  }
+  if (item?.id !== id) return;
+  const sum = await api('/api/summary');
+  const mine = (sum.tests || []).filter(x => String(x.file || '').includes(marker));
+  if (!mine.length) throw new Error('הריצה הסתיימה בלי תוצאות. אפשר לראות למה בלשונית "הרצת בדיקות"');
+  handoffRun = { env: verEnv, tests: mine, passed: mine.filter(x => x.status === 'passed').length };
+  renderHandoffRun();
+  if (item.handoff) return fillHandoffNote();
+  // A bug test: the note lists every check, so it can be sent as it is (after her approval).
+  const cur = $('#vNote').value.trim();
+  if (cur && cur !== autoNote) return;
+  const r = handoffRun;
+  autoNote = [`בדיקה אוטומטית לפי אימות התיקון (${ENV_LABEL[r.env]}): ${r.passed === r.tests.length ? 'עברה' : 'נכשלה'} (${r.passed}/${r.tests.length})`,
+    ...r.tests.flatMap(t => [`${heName(t).split(' › ').pop()}:`, ...t.checks.map(c => `${c.ok === false ? '✘' : c.ok ? '✔' : '👁'} ${c.label}${c.ok === false ? ` – צפוי ${c.expected}, בפועל ${String(c.actual).slice(0, 120)}` : ''}`)])].join('\n');
+  $('#vNote').value = autoNote;
+}
 async function runHandoffTest() {
   const id = item.id, btn = $('#vRunBtn'), out = $('#vAutoRes');
   btn.disabled = true; out.innerHTML = LOADING('שומר את הבדיקה מהמסירה ובודק שהיא נטענת…');
   try {
     const t = await api('/api/handoff/test', { id });
     if (!t.titles.length) throw new Error('לא נמצאו בדיקות בקובץ מהמסירה');
-    await api('/api/run', { env: verEnv, scopes: [`task-${id}`], task: String(id), only: { site: t.titles, dash: [] } });
+    await api('/api/run', { env: verEnv, device: runDevice(), scopes: [`task-${id}`], task: String(id), only: { site: t.titles, dash: [] } });
     out.innerHTML = LOADING(`רץ ב-${ENV_LABEL[verEnv]}…`);
     // Wait until nothing runs anymore, then read the results of this task's test file.
     for (let i = 0; i < 240; i++) {
@@ -2202,10 +2586,12 @@ async function runHandoffTest() {
 }
 function renderHandoffRun() {
   const r = handoffRun, all = r.passed === r.tests.length;
+  const notChecked = r.tests.flatMap(t => t.checks).filter(c => c.ok === null);
   $('#vAutoRes').innerHTML = `<div class="alert ${all ? 'ok' : 'bad'}"><b>${all ? '✅ עברה' : '❌ נכשלה'}</b> · ${ENV_LABEL[r.env]} · ${r.passed}/${r.tests.length}</div>
+    ${notChecked.length ? `<div class="alert warn" style="margin-top:6px"><b>👁 ${notChecked.length} נקודות לא נבדקו, וצריך לבדוק אותן בעין:</b><ul style="margin:4px 0 0">${[...new Set(notChecked.map(c => c.label))].map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
     ${r.tests.map((t, i) => `<details style="margin-top:6px" ${t.status === 'passed' ? '' : 'open'}><summary style="cursor:pointer"><b>${t.status === 'passed' ? '✅' : t.status === 'skipped' ? '⏭' : '❌'} ${esc(heName(t).split(' › ').pop())}</b></summary>
       ${t.checks.length ? `<table class="checks" style="font-size:13px;margin-top:4px;word-break:break-word"><tr><th>מה נבדק</th><th>צפוי</th><th>בפועל</th><th></th></tr>
-        ${t.checks.map(c => `<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(String(c.actual).slice(0, 200))}</td><td>${c.ok === false ? '❌' : c.ok ? '✅' : '—'}</td></tr>`).join('')}</table>` : ''}
+        ${t.checks.map(c => `<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(String(c.actual).slice(0, 200))}</td><td>${c.ok === false ? '❌' : c.ok ? '✅' : '👁 לא נבדק'}</td></tr>`).join('')}</table>` : ''}
       ${t.status !== 'passed' && t.errorHe ? `<p class="notes">${esc(t.errorHe)}</p>` : ''}
       ${t.status === 'failed' ? `<button type="button" class="btn mini danger" data-hbug="${i}" style="margin-top:4px">🐞 לפתוח באג מהבדיקה הזאת</button>` : ''}</details>`).join('')}`;
   $$('#vAutoRes [data-hbug]').forEach(b => b.onclick = () => { bugFromTest(handoffRun.tests[+b.dataset.hbug]); linkBugToTask(); });
@@ -2317,7 +2703,7 @@ async function openEdit() {
         <div><label for="eActual">תוצאה בפועל</label><textarea id="eActual">${esc(repro.actual)}</textarea></div>
         <div><label for="eExpected">תוצאה צפויה</label><textarea id="eExpected">${esc(repro.expected)}</textarea></div>
       </div>
-      <p class="notes" style="margin:0">התיאור ייכתב מחדש מהשדות האלה. תמונות שהיו בתיאור יישארו בסופו, והגרסה הקודמת נשמרת בהיסטוריה של המשימה ב-Azure.</p>
+      <p class="notes" style="margin:0">התיאור ייכתב מחדש מהשדות האלה. תמונות שהיו בתיאור יישארו בסופו, והגרסה הקודמת נשמרת בהיסטוריה של המשימה באז׳ור.</p>
     </div>
     <label class="chk"><input type="checkbox" id="eAutoAfter" checked> אחרי השמירה לפתוח מיד בדיקה אוטומטית של הבאג</label>`;
   reproEnv = repro.env; segSet('#eEnv', 'env', reproEnv);
@@ -2366,7 +2752,7 @@ $('#eSave').onclick = async () => {
     toast('✔ ' + r.done.join(' · '), 4500); tasksLoaded = false;
     await loadItem(item.id);
     // Straight to the automatic check: it first shows what it understood from the (updated) bug and asks to confirm.
-    if (autoAfter && !$('#vAutoBtn').hidden) { if (reproNew) setVerEnv(reproNew.env); $('#vAutoBtn').click(); $('#vAuto').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (autoAfter && !$('#vAutoBtn').hidden) { if (reproNew) setVerEnv(reproNew.env); $('#vRunBtn').click(); }
   } catch (e) { toast(e.message, 5000); }
   finally { $('#eSave').disabled = false; }
 };
@@ -2519,7 +2905,7 @@ function renderAutoRes() {
     : `<a href="${shot}" target="_blank"><img src="${shot}" alt="צילום מסך" style="width:100%;border-radius:8px;border:1px solid var(--line)"></a>`}
     ${r.consoleErrors.length ? `<details><summary style="cursor:pointer">שגיאות בקונסול (${r.consoleErrors.length})</summary><ul class="res" dir="ltr" style="text-align:left">${r.consoleErrors.map(x => `<li><span>•</span><small>${esc(x)}</small></li>`).join('')}</ul></details>` : ''}
     <button class="btn" id="aFill" type="button">📝 למלא את התוצאה לפי הבדיקה</button>
-    <p class="notes" style="margin:0">שום דבר לא נשלח ל-Azure עד שתאשרי.</p>
+    <p class="notes" style="margin:0">שום דבר לא נשלח לאז׳ור עד שתאשרי.</p>
   </div>`;
   $('#aFill').onclick = () => {
     setResult(r.verdict === 'fail' ? 'fail' : 'pass');
@@ -2544,7 +2930,7 @@ function updateWhat() {
   $('#vAssignLabel').textContent = verResult === 'fail' ? 'להחזיר למפתחת' : 'להעביר אל (אחרי תקין ב-DEV)';
   $('#vNoteLabel').textContent = verResult === 'fail' ? 'מה לא תקין? *' : 'הערה (לא חובה)';
   $('#vSubmit').className = 'btn' + (verResult === 'fail' ? ' danger' : '');
-  $('#vWhat').innerHTML = verResult ? 'מה יקרה ב-Azure: ' + actions().map(esc).join(' · ') : '';
+  $('#vWhat').innerHTML = verResult ? 'מה יקרה באז׳ור: ' + actions().map(esc).join(' · ') : '';
 }
 function actions() {
   const head = verResult === 'pass' ? `✅ נבדק ב-${ENV_LABEL[verEnv]} – תקין` : `❌ נבדק ב-${ENV_LABEL[verEnv]} – לא תקין`;
@@ -2580,43 +2966,56 @@ $('#vSubmit').onclick = async () => {
 /* ---------- my tasks ---------- */
 let tasksLoaded = false;
 const GROUPS = [
-  ['prod', 'לבדוק בייצור', 'purple', 'עלו לייצור וחזרו אלייך לבדיקה חוזרת'],
+  ['prod', 'לבדוק בייצור', 'purple', 'נמצאו תקינים ב-DEV, או עלו לייצור וחזרו אלייך: לבדוק אותם בייצור'],
   ['dev', 'לבדוק ב-DEV', 'blue', 'המשימות שלך בלי תגית, או עם התגית dev'],
-  ['devOk', 'תקין ב-DEV · ממתין להעלאה', 'green', 'נבדקו ונמצאו תקינים, מחכים להעלאה לייצור'],
-  ['stale', 'אצל המפתחים · בלי תגובה מעל יומיים', 'gray', 'משימות שפתחת או שהעברת למפתחים, ולא עודכנו יותר מיומיים. כדאי להזכיר להם'],
+  ['stale', 'פיתוח', 'orange', 'משימות שפתחת או שהעברת למפתחים, ולא עודכנו יותר מיומיים. כדאי להזכיר להם'],
   ['other', 'עוד משימות שלי', 'gray', 'המשימות שלך עם תגית אחרת (לא dev, prod או תקין ב DEV)'],
 ];
-let tasks = null, tTab = localStorage.getItem('qa-ttab') || 'dev', addKind = 'azure';
-const itemRow = (it) => `<div class="item" draggable="true" data-id="${esc(it.id)}">
-  <div class="item-main">${it.personal ? '<span class="id">📝</span>' : `<a href="${esc(it.url)}" target="_blank" class="id">#${it.id}</a>`} ${esc(it.title)}
-    <div class="meta">${it.personal ? `<span>משימה אישית · נוספה ${ago(it.changed)}</span>` : `<span>${esc(it.type)} · ${esc(it.state)}</span><span>· עודכן ${ago(it.changed)}${it.changedBy ? ' ע״י ' + esc(it.changedBy) : ''}</span>`}
-      ${it.waiting && it.assignedTo ? `<span class="badge">אצל ${esc(it.assignedTo)}</span>` : ''}${it.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}${it.manual && !it.personal ? '<span class="badge">נוספה ידנית</span>' : ''}${it.moved ? '<span class="badge">הועברה ידנית</span>' : ''}</div></div>
-  <div class="acts2">
-    <select data-move="${esc(it.id)}" aria-label="העברה לטאב"><option value="">העברה ל…</option>${GROUPS.filter(([k]) => k !== tTab).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
-    ${it.moved ? `<button class="btn mini ghost" data-reset="${esc(it.id)}" title="החזרה לטאב שהמערכת בחרה">↺</button>` : ''}
-    ${it.personal ? `<button class="btn mini ghost" data-toaz="${esc(it.id)}" title="לפתוח כמשימה ב-Azure">↗ ל-Azure</button>` : ''}
+let tasks = null, addKind = 'azure';
+// The chosen groups (several together; empty = all). tTab is the one new items go to.
+let tSel = (() => { try { const v = JSON.parse(localStorage.getItem('qa-tsel')); return Array.isArray(v) ? v : ['dev']; } catch { return ['dev']; } })();
+let tTab = tSel[0] || 'dev';
+const saveSel = () => { tTab = tSel[0] || 'dev'; try { localStorage.setItem('qa-tsel', JSON.stringify(tSel)); } catch {} };
+const groupOf = (id) => GROUPS.find(([k]) => (tasks?.[k] || []).some(it => String(it.id) === String(id)))?.[0] || 'dev';
+const itemRow = (it, gk = groupOf(it.id)) => { const [, gName, gColor] = GROUPS.find(([k]) => k === gk); return `<tr class="item" draggable="true" data-id="${esc(it.id)}">
+  <td class="c-id">${it.personal ? '📝' : `<a href="${esc(it.url)}" target="_blank" class="id">#${it.id}</a>`}</td>
+  <td class="c-title"><div>${esc(it.title)}</div>
+    ${it.tags.length || it.manual || it.moved ? `<div class="meta">${it.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}${it.manual && !it.personal ? '<span class="badge">נוספה ידנית</span>' : ''}${it.moved ? '<span class="badge">הועברה ידנית</span>' : ''}</div>` : ''}</td>
+  <td class="c-type">${it.personal ? 'משימה אישית' : `${esc(it.type)}<div class="notes">${esc(it.state)}</div>`}</td>
+  <td class="c-who">${it.waiting && it.assignedTo ? esc(it.assignedTo) : it.assignedTo ? esc(it.assignedTo) : '<span class="notes">—</span>'}</td>
+  <td class="c-when">${ago(it.changed)}${it.changedBy ? `<div class="notes">${esc(it.changedBy)}</div>` : ''}</td>
+  <td class="c-st"><span class="stpill ${gColor}">${esc(gName)}</span></td>
+  <td class="c-acts"><div class="acts2">
+    <select data-move="${esc(it.id)}" aria-label="העברה לסטטוס אחר"><option value="">העברה ל…</option>${GROUPS.filter(([k]) => k !== gk).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+    ${it.moved ? `<button class="btn mini ghost" data-reset="${esc(it.id)}" title="החזרה לסטטוס שהמערכת בחרה">↺</button>` : ''}
+    ${it.personal ? `<button class="btn mini ghost" data-toaz="${esc(it.id)}" title="לפתוח כמשימה באז׳ור">↗ לאז׳ור</button>` : ''}
     ${it.manual ? `<button class="btn mini danger" data-remove="${esc(it.id)}" title="הסרה מהרשימה">🗑</button>` : ''}
     ${it.personal ? '' : `<button class="btn mini ghost" data-check="${it.id}">בדיקה ←</button>`}
-  </div></div>`;
+  </div></td></tr>`; };
 function renderTasks() {
   const g = tasks;
-  $('#tTabs').innerHTML = GROUPS.map(([k, t, c]) => `<button class="ttab ${c} ${k === tTab ? 'on' : ''}" data-tab="${k}"><span>${t}</span><b>${g[k].length}</b></button>`).join('');
-  const [, , , sub] = GROUPS.find(([k]) => k === tTab);
-  $('#tSub').textContent = sub;
-  $('#tList').innerHTML = g[tTab].length ? g[tTab].map(itemRow).join('') : '<p class="empty">אין משימות בטאב הזה 🎉</p>';
+  const all = !tSel.length, total = GROUPS.reduce((n, [k]) => n + g[k].length, 0);
+  $('#tTabs').innerHTML = `<button class="fpill ${all ? 'on' : ''}" data-tab="all"><span>הכל</span><b>${total}</b></button>` +
+    GROUPS.map(([k, t, c]) => `<button class="fpill ${c} ${tSel.includes(k) ? 'on' : ''}" data-tab="${k}" title="${esc(GROUPS.find(x => x[0] === k)[3])}"><span>${t}</span><b>${g[k].length}</b></button>`).join('');
+  const shown = all ? GROUPS.map(([k]) => k) : GROUPS.map(([k]) => k).filter(k => tSel.includes(k));
+  $('#tSub').textContent = shown.length === 1 ? GROUPS.find(([k]) => k === shown[0])[3] : all ? 'כל המשימות שלך. אפשר לבחור כמה סטטוסים יחד.' : `מוצגות משימות מ-${shown.length} סטטוסים. לחיצה נוספת על סטטוס מורידה אותו.`;
+  const rows = shown.flatMap(k => g[k].map(it => itemRow(it, k)));
+  $('#tList').innerHTML = rows.length ? `<div style="overflow-x:auto"><table class="ttable"><thead><tr><th>מספר</th><th>כותרת</th><th>סוג ומצב</th><th>אצל</th><th>עודכן</th><th>סטטוס</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">אין משימות בסטטוסים שנבחרו 🎉</p>';
   $('#tAddGroup').innerHTML = GROUPS.map(([k, t]) => `<option value="${k}" ${k === tTab ? 'selected' : ''}>${t}</option>`).join('');
 }
 async function loadTasks() {
-  $('#tTabs').innerHTML = ''; $('#tList').innerHTML = LOADING('טוען את המשימות שלך מ-Azure…');
+  $('#tTabs').innerHTML = ''; $('#tList').innerHTML = LOADING('טוען את המשימות שלך מאז׳ור…');
   try {
     tasks = await api('/api/azure/tasks');
+    // What is OK in DEV is what gets checked in production: one group.
+    tasks.prod = [...(tasks.prod || []), ...(tasks.devOk || [])]; tasks.devOk = [];
     tasksLoaded = true; $('#tWhen').textContent = 'עודכן ' + new Date().toLocaleTimeString('he-IL', { timeStyle: 'short' });
     renderTasks();
   } catch (e) { $('#tList').innerHTML = ''; fail(e, $('#tList')); }
 }
 const findTask = (id) => Object.values(tasks).flat().find(it => String(it.id) === String(id));
 const groupName = (g) => GROUPS.find(([k]) => k === g)[1];
-// What has to change in Azure so the item belongs to the tab: the "תקין ב DEV" / "prod" tags.
+// What has to change in אז׳ור so the item belongs to the tab: the "תקין ב DEV" / "prod" tags.
 function azurePlanFor(tagsNow, group) {
   const { devOk, prod } = cfg.tags;
   const has = (t) => tags.some(x => x.toLowerCase() === t.toLowerCase());
@@ -2630,8 +3029,8 @@ function azurePlanFor(tagsNow, group) {
   return { tags: tags.join('; '), lines };
 }
 const azBox = (lines, note) => lines.length
-  ? `<label class="chk"><input type="checkbox" id="mAz" checked> <b>גם לשמור ב-Azure</b></label><ul class="acts" style="margin:4px 22px 0 0">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
-     <p class="notes" style="margin:6px 0 0">בלי הסימון, השינוי נשמר רק אצלך ולא משנה כלום ב-Azure.</p>`
+  ? `<label class="chk"><input type="checkbox" id="mAz" checked> <b>גם לשמור באז׳ור</b></label><ul class="acts" style="margin:4px 22px 0 0">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+     <p class="notes" style="margin:6px 0 0">בלי הסימון, השינוי נשמר רק אצלך ולא משנה כלום באז׳ור.</p>`
   : `<p class="notes" style="margin:0">${note}</p>`;
 
 async function moveTask(id, group) {
@@ -2639,20 +3038,20 @@ async function moveTask(id, group) {
   if (!it || !group) return;
   const name = groupName(group);
   const plan = it.personal ? { lines: [] } : azurePlanFor(it.tags, group);
-  const note = it.personal ? 'משימה אישית נשמרת רק אצלך. אפשר לפתוח אותה ב-Azure בכפתור "↗ ל-Azure".'
-    : group === 'stale' || group === 'other' ? 'לטאב הזה אין שינוי מקביל ב-Azure, ולכן ההעברה תישמר רק אצלך.' : 'ב-Azure המשימה כבר מתאימה לטאב הזה. לא צריך לשנות שם כלום.';
+  const note = it.personal ? 'משימה אישית נשמרת רק אצלך. אפשר לפתוח אותה באז׳ור בכפתור "↗ לאז׳ור".'
+    : group === 'stale' || group === 'other' ? 'לטאב הזה אין שינוי מקביל באז׳ור, ולכן ההעברה תישמר רק אצלך.' : 'באז׳ור המשימה כבר מתאימה לטאב הזה. לא צריך לשנות שם כלום.';
   const ok = await confirmBox(`להעביר ל"${name}"?`, `<p style="margin:0 0 10px">${it.personal ? '📝' : '#' + it.id} ${esc(it.title)}</p>${azBox(plan.lines, note)}`, 'העברה');
   if (!ok) return renderTasks();
   const alsoAzure = plan.lines.length && $('#mAz')?.checked;
   try {
     await api('/api/board/move', { id, group });
     if (alsoAzure) await api('/api/azure/edit', { id: it.id, changes: { tags: plan.tags } });
-    toast(`הועבר ל"${name}"${alsoAzure ? ' ונשמר גם ב-Azure' : ''}`);
+    toast(`הועבר ל"${name}"${alsoAzure ? ' ונשמר גם באז׳ור' : ''}`);
   } catch (e) { fail(e); }
   loadTasks();
 }
 
-// A personal note becomes a Task in Azure (current sprint, assigned to me).
+// A personal note becomes a Task in אז׳ור (current sprint, assigned to me).
 async function personalToAzure(title, group) {
   const plan = azurePlanFor([], group);
   const r = await api('/api/azure/task', { title, tags: plan.tags });
@@ -2661,18 +3060,18 @@ async function personalToAzure(title, group) {
 }
 async function convertPersonal(id) {
   const it = findTask(id);
-  const plan = azurePlanFor([], tTab);
-  const ok = await confirmBox('לפתוח את המשימה ב-Azure?', `<p style="margin:0 0 10px">📝 ${esc(it.title)}</p><ul class="acts">
-    <li>תיפתח משימה חדשה (Task) בספרינט הנוכחי, משויכת אלייך</li>${plan.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`, 'פתיחה ב-Azure');
+  const plan = azurePlanFor([], groupOf(it.id));
+  const ok = await confirmBox('לפתוח את המשימה באז׳ור?', `<p style="margin:0 0 10px">📝 ${esc(it.title)}</p><ul class="acts">
+    <li>תיפתח משימה חדשה (Task) בספרינט הנוכחי, משויכת אלייך</li>${plan.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`, 'פתיחה באז׳ור');
   if (!ok) return;
   try {
-    const r = await personalToAzure(it.title, tTab);
+    const r = await personalToAzure(it.title, groupOf(it.id));
     await api('/api/board/remove', { id });
-    toast(`נפתחה משימה #${r.id} ב-Azure`);
+    toast(`נפתחה משימה #${r.id} באז׳ור`);
   } catch (e) { fail(e); }
   loadTasks();
 }
-$('#tTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; tTab = b.dataset.tab; try { localStorage.setItem('qa-ttab', tTab); } catch {} renderTasks(); });
+$('#tTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; const k = b.dataset.tab; tSel = k === 'all' ? [] : tSel.includes(k) ? tSel.filter(x => x !== k) : [...tSel, k]; saveSel(); renderTasks(); });
 $('#tList').addEventListener('change', (e) => { const s = e.target.closest('[data-move]'); if (s && s.value) moveTask(s.dataset.move, s.value); });
 $('#tList').addEventListener('click', async (e) => {
   const r = e.target.closest('[data-reset]'), d = e.target.closest('[data-remove]'), z = e.target.closest('[data-toaz]');
@@ -2680,23 +3079,23 @@ $('#tList').addEventListener('click', async (e) => {
   if (r) { await api('/api/board/reset', { id: r.dataset.reset }).catch(fail); toast('הוחזר לטאב שהמערכת בחרה'); loadTasks(); }
   if (d) {
     const it = findTask(d.dataset.remove);
-    if (!(await confirmBox('להסיר מהרשימה?', `<p style="margin:0">${esc(it?.title || '')}</p><p class="notes">ההסרה רק מהרשימה שלך. שום דבר לא משתנה ב-Azure.</p>`, 'הסרה'))) return;
+    if (!(await confirmBox('להסיר מהרשימה?', `<p style="margin:0">${esc(it?.title || '')}</p><p class="notes">ההסרה רק מהרשימה שלך. שום דבר לא משתנה באז׳ור.</p>`, 'הסרה'))) return;
     await api('/api/board/remove', { id: d.dataset.remove }).catch(fail); loadTasks();
   }
 });
 // Drag a task onto another tab.
 $('#tList').addEventListener('dragstart', (e) => { const row = e.target.closest('.item'); if (!row) return; e.dataTransfer.setData('text/plain', row.dataset.id); row.classList.add('dragging'); });
 $('#tList').addEventListener('dragend', (e) => e.target.closest('.item')?.classList.remove('dragging'));
-$('#tTabs').addEventListener('dragover', (e) => { const t = e.target.closest('[data-tab]'); if (t && t.dataset.tab !== tTab) { e.preventDefault(); t.classList.add('drop'); } });
+$('#tTabs').addEventListener('dragover', (e) => { const t = e.target.closest('[data-tab]'); if (t && t.dataset.tab !== 'all') { e.preventDefault(); t.classList.add('drop'); } });
 $('#tTabs').addEventListener('dragleave', (e) => e.target.closest('[data-tab]')?.classList.remove('drop'));
 $('#tTabs').addEventListener('drop', (e) => { const t = e.target.closest('[data-tab]'); if (!t) return; e.preventDefault(); t.classList.remove('drop'); moveTask(e.dataTransfer.getData('text/plain'), t.dataset.tab); });
-// Add a task by Azure number or as a personal note.
+// Add a task by אז׳ור number or as a personal note.
 $('#tAddBtn').onclick = () => { $('#tAdd').hidden = !$('#tAdd').hidden; $('#tAddVal').focus(); };
 $('#tAddCancel').onclick = () => { $('#tAdd').hidden = true; };
 $$('#tAddKind button').forEach(b => b.onclick = () => {
   addKind = b.dataset.k; segSet('#tAddKind', 'k', addKind);
   $('#tAddVal').placeholder = addKind === 'azure' ? 'למשל 1234' : 'למשל: לבדוק את דף ההרשמה בייצור';
-  $('#tAddAzText').textContent = addKind === 'azure' ? 'גם לעדכן ב-Azure (לשייך אליי ולעדכן תגיות)' : 'גם לפתוח כמשימה ב-Azure';
+  $('#tAddAzText').textContent = addKind === 'azure' ? 'גם לעדכן באז׳ור (לשייך אליי ולעדכן תגיות)' : 'גם לפתוח כמשימה באז׳ור';
   $('#tAddVal').focus();
 });
 $('#tAdd').onsubmit = async (e) => {
@@ -2707,26 +3106,26 @@ $('#tAdd').onsubmit = async (e) => {
   try {
     if (addKind === 'text' && alsoAzure) {
       const plan = azurePlanFor([], group);
-      if (!(await confirmBox('לפתוח את המשימה ב-Azure?', `<p style="margin:0 0 10px">📝 ${esc(v)}</p><ul class="acts"><li>תיפתח משימה חדשה (Task) בספרינט הנוכחי, משויכת אלייך</li>${plan.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`, 'פתיחה ב-Azure'))) return;
+      if (!(await confirmBox('לפתוח את המשימה באז׳ור?', `<p style="margin:0 0 10px">📝 ${esc(v)}</p><ul class="acts"><li>תיפתח משימה חדשה (Task) בספרינט הנוכחי, משויכת אלייך</li>${plan.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`, 'פתיחה באז׳ור'))) return;
       const r = await personalToAzure(v, group);
-      toast(`נפתחה משימה #${r.id} ב-Azure`);
+      toast(`נפתחה משימה #${r.id} באז׳ור`);
     } else if (addKind === 'azure' && alsoAzure) {
       const it = await api('/api/azure/item?id=' + encodeURIComponent(v.replace(/\D/g, '')));
       const plan = azurePlanFor(it.tags, group);
       const mine = it.assignedUnique && cfg.assignTo.toLowerCase().includes(it.assignedUnique.toLowerCase());
       const lines = [...(mine ? [] : [`לשייך אלייך (היום: ${it.assignedTo || 'לא משויך'})`]), ...plan.lines];
       if (lines.length) {
-        if (!(await confirmBox(`להוסיף את #${it.id} ולעדכן ב-Azure?`, `<p style="margin:0 0 10px">${esc(it.title)}</p><ul class="acts">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`, 'הוספה ועדכון'))) return;
+        if (!(await confirmBox(`להוסיף את #${it.id} ולעדכן באז׳ור?`, `<p style="margin:0 0 10px">${esc(it.title)}</p><ul class="acts">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`, 'הוספה ועדכון'))) return;
         await api('/api/azure/edit', { id: it.id, changes: { ...(mine ? {} : { assignTo: cfg.assignTo }), ...(plan.lines.length ? { tags: plan.tags } : {}) } });
       }
       await api('/api/board/add', { azureId: it.id, group });
-      toast(lines.length ? 'המשימה נוספה ועודכנה ב-Azure' : 'המשימה נוספה (ב-Azure היא כבר מתאימה)');
+      toast(lines.length ? 'המשימה נוספה ועודכנה באז׳ור' : 'המשימה נוספה (באז׳ור היא כבר מתאימה)');
     } else {
       await api('/api/board/add', addKind === 'azure' ? { azureId: v, group } : { title: v, group });
       toast('המשימה נוספה');
     }
     $('#tAddVal').value = ''; $('#tAdd').hidden = true;
-    tTab = group; loadTasks();
+    tSel = [group]; saveSel(); loadTasks();
   } catch (err) { toast(err.message, 4500); }
 };
 $('#tRefresh').onclick = loadTasks;
@@ -2845,6 +3244,7 @@ function setRepKind(k) {
   $('#repDesc').textContent = REPORTS[k].desc;
   $('#repDateRow').hidden = k !== 'daily'; $('#repExtraRow').hidden = k !== 'daily'; $('#repMonthRow').hidden = k !== 'monthly';
   $('#repOut').hidden = true; $('#repStatus').innerHTML = ''; repData = null;
+  renderRepSched();
 }
 $$('#repKind button').forEach(b => b.onclick = () => setRepKind(b.dataset.k));
 function renderReport() {
@@ -2856,7 +3256,7 @@ function renderReport() {
 }
 $('#repGo').onclick = async () => {
   $('#repGo').disabled = true; $('#repOut').hidden = true;
-  $('#repStatus').innerHTML = LOADING('אוסף נתונים מ-Azure… זה יכול לקחת עד דקה');
+  $('#repStatus').innerHTML = LOADING('אוסף נתונים מאז׳ור… זה יכול לקחת עד דקה');
   try { repData = await api(REPORTS[repKind].url()); $('#repStatus').innerHTML = ''; renderReport(); }
   catch (e) { fail(e, $('#repStatus')); }
   finally { $('#repGo').disabled = false; }
@@ -3063,6 +3463,125 @@ $('#nuAdd').onclick = async () => {
   catch (e) { toast('⚠️ ' + e.message, 4000); }
 };
 loadMe();
+
+/* ---------- scheduled reports (made on their own) and what runs next ---------- */
+let repSched = null;
+async function loadRepSched() { repSched = await api('/api/report-schedule').catch(() => null); renderRepSched(); renderAgReports(); }
+const schedText = (k, s) => !s?.on ? 'כבוי' : k === 'monthly' ? `⏰ ב-${s.day} לחודש ב-${s.at}` : `⏰ ${(s.days || []).map(n => DAYS_HE[n]).join(' ')} ב-${s.at}`;
+function renderRepSched() {
+  const box = $('#repSched'); if (!box) return;
+  if (!repSched) { box.hidden = true; return; }
+  box.hidden = false;
+  const k = repKind, s = repSched.sched[k];
+  const when = k === 'monthly'
+    ? `<span class="notes">ביום</span><input type="number" min="1" max="28" id="rsDay" value="${s.day}"><span class="notes">בחודש (דוח של החודש הקודם)</span>`
+    : `<div class="seg" id="rsDays">${DAYS_HE.map((d, n) => `<button type="button" data-d="${n}" class="${(s.days || []).includes(n) ? 'on' : ''}">${d}</button>`).join('')}</div>`;
+  const made = repSched.made.filter(m => m.kind === k).slice(0, 8);
+  box.innerHTML = `<div class="schedrow"><label class="chk" style="margin:0"><input type="checkbox" id="rsOn" ${s.on ? 'checked' : ''}> <b>⏰ להפיק אוטומטית</b></label>
+      ${when}<span class="notes">בשעה</span><input type="time" id="rsAt" value="${s.at}">
+      <span class="notes">${s.on ? 'הדוח יופק לבד, ויופיע כאן ובסוכנים' : 'כבוי: מפיקים רק בלחיצה'}</span></div>
+    ${made.length ? `<div class="made"><b>📥 הופקו אוטומטית:</b> ${made.map(m => `<button type="button" class="btn mini ghost" data-made="${esc(m.id)}">${agWhen(m.at)}</button>`).join('')}</div>` : ''}`;
+}
+async function saveRepSched() {
+  const k = repKind;
+  const b = { kind: k, on: $('#rsOn').checked, at: $('#rsAt').value, days: $$('#rsDays [data-d].on').map(x => +x.dataset.d), day: $('#rsDay')?.value };
+  try { const r = await api('/api/report-schedule', b); repSched.sched = r.sched; renderRepSched(); renderAgReports(); toast(b.on ? 'הדוח יופק אוטומטית: ' + schedText(k, r.sched[k]) : 'ההפקה האוטומטית כבויה'); }
+  catch (e) { fail(e); }
+}
+async function openMadeReport(id) {
+  try {
+    const kind = id.split('-')[1];
+    if (repKind !== kind) setRepKind(kind);
+    repData = await api('/api/report-made?id=' + encodeURIComponent(id));
+    if (kind === 'daily' && repData.date) $('#repDate').value = repData.date;
+    if (kind === 'monthly' && repData.month) $('#repMonth').value = repData.month;
+    renderReport(); $('#repOut').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) { fail(e); }
+}
+$('#repSched').addEventListener('change', (e) => { if (['rsOn', 'rsAt', 'rsDay'].includes(e.target.id)) saveRepSched(); });
+$('#repSched').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-d]'); if (d) { d.classList.toggle('on'); return saveRepSched(); }
+  const m = e.target.closest('[data-made]'); if (m) openMadeReport(m.dataset.made);
+});
+es.addEventListener('report', (e) => { const r = JSON.parse(e.data); toast(r.error ? `⚠️ ${r.name} לא הופק: ${r.error}` : `📊 ${r.name} הופק אוטומטית. הוא מחכה לך בלשונית דוחות`, 9000); loadRepSched(); });
+// The next time anything runs on its own: tasks agents and scheduled reports.
+function nextScheduled() {
+  const now = new Date(), list = [];
+  const at = (d, hhmm) => { const x = new Date(d); const [h, m] = hhmm.split(':').map(Number); x.setHours(h, m, 0, 0); return x; };
+  for (let i = 0; i < 40; i++) {
+    const day = new Date(now); day.setDate(now.getDate() + i);
+    (agSettings?.presets || []).forEach(p => { if (p.daily?.on && p.daily.days.includes(day.getDay())) list.push([at(day, p.daily.at), `🧪 ${p.name}`]); });
+    Object.entries(repSched?.sched || {}).forEach(([k, s]) => { if (s.on && (k === 'monthly' ? day.getDate() === Number(s.day) : (s.days || []).includes(day.getDay()))) list.push([at(day, s.at), `📊 ${repSched.kinds[k]}`]); });
+  }
+  return list.filter(([t]) => t > now).sort((a, b) => a[0] - b[0])[0] || null;
+}
+function renderAgReports() {
+  const box = $('#agReports'); if (!box) return;
+  const n = nextScheduled(), line = $('#agNext');
+  if (line) line.innerHTML = n ? `⏭ <b>הבא בתור:</b> ${esc(n[1])} · ${agWhen(n[0])}` : 'אין כרגע שום דבר שרץ לבד. אפשר לקבוע זמן לכל סוכן ולכל דוח.';
+  if (!repSched) { box.innerHTML = LOADING('טוען…'); return; }
+  box.innerHTML = Object.entries(repSched.kinds).map(([k, name]) => {
+    const s = repSched.sched[k], last = repSched.made.find(m => m.kind === k);
+    return `<div class="agrep"><b>📊 ${esc(name)}</b><span class="stpill ${s.on ? 'blue' : 'gray'}">${esc(schedText(k, s))}</span>
+      <span class="notes">${last ? 'הופק לאחרונה ' + agWhen(last.at) : 'עוד לא הופק אוטומטית'}</span><span style="flex:1"></span>
+      ${last ? `<button type="button" class="btn mini ghost" data-agmade="${esc(last.id)}">📄 לפתוח את האחרון</button>` : ''}
+      <button type="button" class="btn mini" data-agrep="${k}">⚙️ להגדיר מתי</button></div>`;
+  }).join('') + '<p class="notes">ההגדרה נמצאת גם בלשונית "דוחות", ליד כל דוח.</p>';
+}
+$('#agReports').addEventListener('click', (e) => {
+  const g = e.target.closest('[data-agrep]'); if (g) { show('reports'); setRepKind(g.dataset.agrep); return; }
+  const m = e.target.closest('[data-agmade]'); if (m) { show('reports'); openMadeReport(m.dataset.agmade); }
+});
+loadRepSched();
+
+/* ---------- overview: headline numbers, the success chart, what runs next, recent runs ---------- */
+// What a run checked, in words (a task's own test is named so).
+const runWhat = (r) => r.task && /^(recorded|bug-|task-)/.test(r.suite || '') ? 'הבדיקה של המשימה' : suiteLabel(r.suite);
+async function loadHome() {
+  const all = (await api('/api/history').catch(() => [])).filter(r => r.passed + r.failed + r.flaky > 0);
+  if (!agSettings) { try { const d = await api('/api/agents'); agList = d.list; agState = d.state; agSettings = d.settings; } catch {} }
+  if (!repSched) await loadRepSched();
+  const total = (r) => r.passed + r.failed + r.flaky;
+  const week = all.filter(r => Date.now() - new Date(r.at) < 7 * 864e5);
+  const sum = (a, f) => a.reduce((n, r) => n + f(r), 0);
+  const pct = week.length ? Math.round(sum(week, r => r.passed) / Math.max(1, sum(week, total)) * 100) : null;
+  const last = all.at(-1);
+  const tiles = [
+    ['ריצות בשבוע האחרון', week.length, week.length ? `${sum(week, total)} בדיקות` : 'עוד לא היו ריצות'],
+    ['אחוז הצלחה בשבוע', pct === null ? '—' : pct + '%', week.length ? `${sum(week, r => r.failed)} נכשלו` : ''],
+    ['זמן ממוצע לריצה', week.length ? fmt(sum(week, r => r.duration || 0) / week.length) : '—', ''],
+    ['בדיקות בריצה האחרונה', last ? total(last) : '—', last ? agWhen(last.at) : ''],
+  ];
+  $('#hKpis').innerHTML = tiles.map(([l, v, s]) => `<div class="kpi4"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
+  $('#hWhen').textContent = 'עודכן ' + new Date().toLocaleTimeString('he-IL', { timeStyle: 'short' });
+  const n = nextScheduled();
+  $('#hNext').innerHTML = n ? `⏭ <b>הבא בתור:</b> ${esc(n[1])} · ${agWhen(n[0])}` : 'אין כרגע שום דבר שרץ לבד. אפשר לקבוע זמן לסוכנים ולדוחות.';
+  // the chart: one bar per run, its success rate; 4px rounded top, a 2px gap, recessive grid
+  const runs = all.slice(-20), W = 1000, H = 250, top = 14, base = 210, band = W / Math.max(runs.length, 1), bw = Math.max(6, Math.min(44, band - 10));
+  const y = (p) => base - (base - top) * p / 100;
+  const bar = (x, h) => { const r = Math.min(4, bw / 2, h); return `M${x},${base} V${base - h + r} Q${x},${base - h} ${x + r},${base - h} H${x + bw - r} Q${x + bw},${base - h} ${x + bw},${base - h + r} V${base} Z`; };
+  $('#hChart').innerHTML = runs.length ? `<svg viewBox="0 0 ${W} ${H}" style="direction:ltr" role="img" aria-label="אחוז ההצלחה בריצות האחרונות">
+    ${[0, 50, 100].map(p => `<line x1="0" x2="${W}" y1="${y(p)}" y2="${y(p)}" stroke="#e8ecf3" stroke-width="1"/><text x="${W - 2}" y="${y(p) - 4}" text-anchor="end" direction="ltr" font-size="12" fill="#8a93a6">${p}%</text>`).join('')}
+    ${runs.map((r, i) => { const p = Math.round(r.passed / total(r) * 100), x = i * band + (band - bw) / 2, h = Math.max(3, (base - top) * p / 100);
+      return `<g class="hbar" data-i="${i}"><path class="bar" d="${bar(x, h)}" fill="var(--brand)"/><rect class="hit" x="${i * band}" y="0" width="${band}" height="${H}"/>
+        ${runs.length <= 20 ? `<text x="${x + bw / 2}" y="${base + 18}" text-anchor="middle" font-size="11" fill="#8a93a6">${new Date(r.at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</text>` : ''}</g>`; }).join('')}
+  </svg><div class="htip" id="hTip" hidden></div>` : '<p class="notes">עוד אין ריצות. אחרי הריצה הראשונה יופיע כאן גרף.</p>';
+  $$('#hChart .hbar').forEach(g => {
+    g.onmouseenter = () => { const r = runs[+g.dataset.i], t = $('#hTip'), box = $('#hChart').getBoundingClientRect(), bb = g.querySelector('.bar').getBoundingClientRect();
+      t.innerHTML = `<b>${Math.round(r.passed / total(r) * 100)}%</b> · ${r.passed}/${total(r)} עברו<br>${agWhen(r.at)} · ${esc(ENV_LABEL[r.env] || r.env)}${r.device === 'mobile' ? ' · 📱' : ''} · ${esc(runWhat(r))}`;
+      t.style.left = (bb.left + bb.width / 2 - box.left) + 'px'; t.style.top = (bb.top - box.top) + 'px'; t.hidden = false; };
+    g.onmouseleave = () => { $('#hTip').hidden = true; };
+    g.onclick = () => { const r = runs[+g.dataset.i]; if (r.id) window.open('/he-report.html?id=' + encodeURIComponent(r.id), '_blank'); };
+  });
+  const rec = all.slice(-6).reverse();
+  $('#hRecent').innerHTML = rec.length ? `<table class="ttable"><thead><tr><th>מתי</th><th>סביבה</th><th>מה נבדק</th><th>עברו</th><th>אחוז</th><th></th></tr></thead><tbody>${rec.map(r => `<tr>
+      <td>${agWhen(r.at)}</td><td>${esc(ENV_LABEL[r.env] || r.env)}${r.device === 'mobile' ? ' · 📱' : ''}</td><td>${r.task ? '#' + esc(r.task) + ' · ' : ''}${esc(runWhat(r))}</td>
+      <td>${r.passed}/${total(r)}</td><td>${Math.round(r.passed / total(r) * 100)}%</td><td>${r.id ? `<a href="/he-report.html?id=${encodeURIComponent(r.id)}" target="_blank">📄 דוח ↗</a>` : ''}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="notes">עוד אין ריצות.</p>';
+}
+$('#hActs').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
+onShow.home = loadHome;
+if (curView === 'home') loadHome();
 </script>
 </body>
 </html>

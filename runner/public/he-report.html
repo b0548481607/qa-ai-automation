@@ -80,7 +80,7 @@ let tests = [], filter = '';
   const h = id ? hist.find(x => x.id === id) : hist[hist.length - 1];
   const chips = [
     h && `📅 ${new Date(h.at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`,
-    `🌐 סביבה: ${esc(s.env || h?.env || '')}`,
+    `🌐 סביבה: ${esc(s.env === 'DEV' ? 'DEV' : s.env || ({ dev: 'DEV', prod: 'ייצור' })[h?.env] || '')}`,
     h?.lang && `🗣 שפה: ${esc(LANG_HE[h.lang] || h.lang)}`,
     h?.currency && `💱 מטבע: ${esc(h.currency)}`,
     h?.task && `📋 משימה: <a href="https://dev.azure.com/your-org/Your%20Project/_workitems/edit/${esc(h.task)}" target="_blank">#${esc(h.task)}</a>`,
@@ -92,10 +92,15 @@ let tests = [], filter = '';
   ].filter(Boolean);
   $('#meta').innerHTML = chips.map(c => `<span class="chip">${c}</span>`).join('');
   $('#tech').href = h?.report || '/report/';
-  document.title = `דוח ריצה · ${s.env || ''}`;
+  document.title = `דוח ריצה · ${s.env === 'DEV' ? 'DEV' : s.env || ''}`;
   tests = [...s.tests].sort((a, b) => ORDER[a.status] - ORDER[b.status]);
   const k = (key, cls, n) => `<div class="kpi ${cls}" data-f="${key}"><span>${{ '': 'כל הבדיקות', passed: 'עברו', failed: 'נכשלו', skipped: 'דולגו' }[key]}</span><b>${n}</b></div>`;
   $('#kpis').innerHTML = k('', '', s.tests.length) + k('passed', 'ok', s.passed) + k('failed', 'bad', s.failed) + k('skipped', 'warn', s.skipped);
+  // Checks that did not run (ok=null) are not a pass: say so above the list.
+  const nc = [...new Set(s.tests.flatMap((t) => t.checks || []).filter((c) => c.ok === null).map((c) => c.label))];
+  let ncBox = document.getElementById('notChecked');
+  if (!ncBox) { ncBox = document.createElement('div'); ncBox.id = 'notChecked'; $('#kpis').after(ncBox); }
+  ncBox.innerHTML = nc.length ? `<div style="background:#fff6dd;color:#7a5200;border-radius:10px;padding:10px 14px;margin:12px 0"><b>👁 ${nc.length} נקודות לא נבדקו אוטומטית, וצריך לבדוק אותן בעין:</b><ul style="margin:6px 0 0">${nc.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : '';
   $('#kpis').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; render(); } };
   $('#q').oninput = render;
   $('#openAll').onclick = () => document.querySelectorAll('details.test').forEach(d => d.open = true);
@@ -118,7 +123,7 @@ function card(t) {
   // The notes are the test's own story: search data, pages opened, how long results took, failed requests.
   const notes = t.notes.map(n => n.replace(/^מידע: /, ''));
   const checks = t.checks.length ? `<h4>מה נבדק ומה יצא</h4><table><tr><th>בדיקה</th><th>צפוי</th><th>בפועל</th><th></th></tr>${t.checks.map(c =>
-    `<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}</td><td>${c.ok === null ? '—' : c.ok ? '✅' : '❌'}</td></tr>`).join('')}</table>` : '';
+    `<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(c.actual)}</td><td>${c.ok === null ? '👁 לא נבדק' : c.ok ? '✅' : '❌'}</td></tr>`).join('')}</table>` : '';
   const why = t.status === 'failed' ? `<div class="why"><b>למה נכשל:</b> ${esc(t.errorHe || (t.error || '').split('\n')[0] || 'לא ידוע')}</div>` : '';
   const skip = t.status === 'skipped' ? `<p class="muted">הבדיקה דולגה (לא רלוונטית לבחירה בריצה).</p>` : '';
   const shots = (t.shots || []).length ? `<h4>צילומי מסך</h4><div class="shots">${t.shots.map(p => `<a href="/api/artifact?p=${encodeURIComponent(p)}" target="_blank"><img src="/api/artifact?p=${encodeURIComponent(p)}" alt="" onerror="this.parentNode.remove()"></a>`).join('')}</div>` : '';

@@ -1,8 +1,8 @@
 /**
- * Agents: jobs of several steps built from the parts of the runner (Azure, the developer's handoff, test runs, results).
- * They read and run tests only. They never write to Azure: everything they find comes back as a report,
+ * Agents: jobs of several steps built from the parts of the runner (אז׳ור, the developer's handoff, test runs, results).
+ * They read and run tests only. They never write to אז׳ור: everything they find comes back as a report,
  * and any change (a note, a bug) is made by the user from the screen, with the usual confirmation.
- * They use no Claude tokens: the decisions are rules (task numbers, handoff headings, error patterns).
+ * They use no קלוד tokens: the decisions are rules (task numbers, handoff headings, error patterns).
  *
  * create(ctx) gets the runner's helpers, so this file has no state of the server and no circular require.
  */
@@ -57,6 +57,34 @@ function classify(t) {
 
 const KIND_HE = { bug: 'באג אפשרי', env: 'תקלה בסביבה', test: 'הבדיקה צריכה עדכון', flaky: 'לא יציבה', unknown: 'לא ברור' };
 
+/**
+ * A task with no test in its handoff is checked with the existing tests that fit it, chosen by rules
+ * (no קלוד): its place, its tags and the words of its title. The report says the tests were chosen
+ * this way and were not written for the task.
+ */
+const AUTO_RULES = [
+  [/שפ|language|תרגום|translat|\brtl\b|i18n/i, 'languages', 'שפות'],
+  [/(?<!כר)טיס|flight/i, 'flights', 'טיסות'],
+  [/מלון|מלונות|hotel/i, 'hotels', 'מלונות'],
+  [/רכב|\bcars?\b/i, 'cars', 'רכבים'],
+  [/כרטיס|ticket/i, 'tickets', 'כרטיסים'],
+  [/חבילה|חבילות|נופש|package/i, 'packages', 'חבילות'],
+  [/טיול|\btrips?\b/i, 'trips', 'טיולים'],
+  [/עמוד הבית|דף הבית|homepage/i, 'home', 'עמוד הבית'],
+];
+const AUTO_LANGS = [[/אנגלית|english/i, 'en', 'אנגלית'], [/איטלקית|italian/i, 'it', 'איטלקית'], [/ספרדית|spanish/i, 'es', 'ספרדית'], [/צרפתית|french/i, 'fr', 'צרפתית'], [/רוסית|russian/i, 'ru', 'רוסית'], [/ערבית|arabic/i, 'ar', 'ערבית']];
+const AUTO_CUR = [[/GBP|ליש"?ט|פאונד|£/i, 'GBP'], [/USD|דולר/i, 'USD'], [/EUR|יורו|€/i, 'EUR']];
+function autoPick(item, place, scopesKnown) {
+  const text = `${item.title || ''} ${(item.tags || []).join(' ')}`;
+  if (place === 'dashboard') return { dashboard: true, scopes: [], lang: null, currency: null, label: 'בדיקות הדשבורד', why: ['המשימה בדשבורד'] };
+  const hits = AUTO_RULES.filter(([re, s]) => re.test(text) && (!scopesKnown || scopesKnown.includes(s)));
+  if (!hits.length) return null;
+  const lang = AUTO_LANGS.find(([re]) => re.test(text));
+  const cur = AUTO_CUR.find(([re]) => re.test(text));
+  const why = hits.map((h) => h[2]).concat(lang ? [lang[2]] : [], cur ? [cur[1]] : []);
+  return { dashboard: false, scopes: hits.map((h) => h[1]), lang: lang ? lang[1] : null, currency: cur ? cur[1] : null, label: `בדיקות ${why.join(' · ')}`, why };
+}
+
 function create(ctx) {
   const { azure, readBoard, runTests, saveHandoffTest, summary, lastRun, readPlaces } = ctx;
 
@@ -76,7 +104,7 @@ function create(ctx) {
           skipped++;
           continue;
         }
-        const row = { id: item.id, title: item.title, state: item.state, url: item.url, assignedTo: item.assignedTo, returnTo: item.returnTo || null, tags: item.tags, place: area, placeHe: AREA_HE[area], placeHow: how, handoff: !!h, by: h?.by || '', at: h?.at || null, risks: h?.risks.length || 0, open: h?.open || [], hasTest: !!h?.code, status: !h ? 'no-handoff' : !h.code ? 'no-test' : 'ready' };
+        const row = { id: item.id, title: item.title, state: item.state, url: item.url, assignedTo: item.assignedTo, returnTo: item.returnTo || null, tags: item.tags, place: area, placeHe: AREA_HE[area], placeHow: how, handoff: !!h, by: h?.by || '', at: h?.at || null, risks: h?.risks.length || 0, open: h?.open || [], hasTest: !!h?.code, status: !h ? 'no-handoff' : !h.code ? 'no-test' : 'ready', _item: item };
         if (h?.code) {
           try {
             const t = await saveHandoffTest(item.id, item);
@@ -107,6 +135,40 @@ function create(ctx) {
         r.tests = mine;
       }
     }
+    // Tasks with no test of their own: the existing tests that fit them, one run per kind of check.
+    const noTest = rows.filter((r) => (r.status === 'no-handoff' || r.status === 'no-test') && r._item);
+    if (run && noTest.length) {
+      const groups = new Map();
+      for (const r of noTest) {
+        const pick = autoPick(r._item, r.place, ctx.scopes);
+        if (!pick) {
+          r.autoNone = true;
+          continue;
+        }
+        const key = JSON.stringify([pick.dashboard, pick.scopes.slice().sort(), pick.lang, pick.currency]);
+        if (!groups.has(key)) groups.set(key, { pick, rows: [] });
+        groups.get(key).rows.push(r);
+      }
+      for (const { pick, rows: rs } of [...groups.values()].slice(0, 6)) {
+        log(`אין בדיקה במסירה ל-${rs.map((r) => '#' + r.id).join(', ')} · מריץ ${pick.label} ב-${env === 'prod' ? 'ייצור' : 'DEV'}`);
+        let res = null;
+        try {
+          res = await runTests({ env, scopes: pick.scopes, dashboard: pick.dashboard, langs: pick.lang ? [pick.lang] : [], currency: pick.currency, task: rs.length === 1 ? String(rs[0].id) : null });
+        } catch (e) {
+          log(`לא הצלחתי להריץ: ${e.message}`);
+        }
+        const tests = (res?.fresh && res.summary?.tests) || [];
+        const counted = tests.filter((t) => t.status !== 'skipped');
+        for (const r of rs) {
+          r.auto = { label: pick.label, why: pick.why };
+          r.tests = tests.filter((t) => t.status === 'failed').slice(0, 5);
+          r.total = counted.length;
+          r.passed = counted.filter((t) => t.status !== 'failed').length;
+          r.status = !counted.length ? 'no-result' : r.passed === counted.length ? 'passed' : 'failed';
+        }
+      }
+    }
+    rows.forEach((r) => delete r._item);
     const count = (s) => rows.filter((r) => r.status === s).length;
     const parts = [
       count('passed') && `${count('passed')} עברו`,
@@ -117,6 +179,8 @@ function create(ctx) {
       count('no-result') && `${count('no-result')} בלי תוצאה`,
       count('ready') && `${count('ready')} לא הורצו`,
     ].filter(Boolean);
+    const autoN = rows.filter((r) => r.auto).length;
+    if (autoN) parts.push(`${autoN} נבדקו בבדיקות קיימות כי אין להן בדיקה במסירה`);
     return { kind: 'tasks', env, rows, text: `${rows.length} משימות: ${parts.join(' · ') || 'אין'}` };
   }
 
@@ -124,7 +188,7 @@ function create(ctx) {
     sweep: {
       icon: '📋',
       name: 'סוכן משימות לבדיקה',
-      what: 'לוקח את המשימות הפתוחות שמשויכות אלייך (מכל ספרינט): בלי תגית, או עם התגיות שבחרת. לכל משימה הוא בודק אם המפתחת כתבה מסירה, מריץ ביחד את כל הבדיקות האוטומטיות מהמסירות, ומראה מה עבר ומה נכשל. מה שעבר אפשר לסמן בלחיצה: ב-DEV "תקין ב DEV" והחזרה למפתחת, ובייצור סגירה.',
+      what: 'לוקח את המשימות הפתוחות שמשויכות אלייך (מכל ספרינט): בלי תגית, או עם התגיות שבחרת. לכל משימה הוא בודק אם המפתחת כתבה מסירה, מריץ ביחד את כל הבדיקות האוטומטיות מהמסירות, ומראה מה עבר ומה נכשל. מה שעבר אפשר לסמן בלחיצה: בDEV "תקין ב DEV" והחזרה למפתחת, ובייצור סגירה.',
       can: 'קורא משימות ומריץ בדיקות. לא כותב לאז\'ור.',
       daily: true,
       async run(input, log) {
@@ -143,7 +207,7 @@ function create(ctx) {
           const pick = mine.filter((t) => {
             const chosen = t.tags.filter((x) => want.includes(String(x).toLowerCase()));
             if (!(untagged && !t.tags.length) && !chosen.length) return false;
-            return !azure.looksDevOk(t) || chosen.some((x) => /^\d{1,2}\.\d{1,2}/.test(x) || x === azure.CFG.tags.devOk);
+            return !azure.looksDevOk(t) || chosen.some((x) => /^\d{1,2}\.\d{1,2}/.test(x) || x === azure.CFG.tags.devOk || (azure.CFG.tags.devOkAlso || []).includes(x));
           });
           const what = [untagged && 'בלי תגית', ...tags.map((t) => `עם התגית "${t}"`)].filter(Boolean).join(' או ');
           log(`${mine.length} משימות משויכות אלייך · ${pick.length} מהן ${what}`);

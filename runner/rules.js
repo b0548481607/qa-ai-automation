@@ -144,4 +144,9 @@ ${checks.length ? checks.map((c) => c.replace(/^/gm, '  ')).join('\n') : "    ch
   return { fileName: slug, title, code };
 }
 
-module.exports = { runPlan, bugDraft, testFromRecording, stepsFromCode };
+/** Without Claude a full test cannot be written from a bug: no code, and the UI offers the basic page check instead. */
+function testFromBug() {
+  return { area: 'site', title: '', checks: [], manual: [], code: '' };
+}
+
+module.exports = { runPlan, bugDraft, testFromRecording, testFromBug, stepsFromCode };

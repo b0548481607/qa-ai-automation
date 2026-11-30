@@ -300,19 +300,20 @@ function run(cmd, args, envName, meta, info = {}, extraEnv = {}) {
     cwd: ROOT,
     shell: true,
     env: {
-      ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !['FORCE_COLOR', 'TEST_LANG', 'TEST_CURRENCY'].includes(k))),
+      ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !['FORCE_COLOR', 'TEST_LANG', 'TEST_CURRENCY', 'TEST_DEVICE'].includes(k))),
       TEST_ENV: envName,
       NO_COLOR: '1',
       // The company network checks secure connections with its own certificate (needed by the Claude API inside tests).
       NODE_OPTIONS: [process.env.NODE_OPTIONS, '--use-system-ca'].filter(Boolean).join(' '),
       ...(meta?.lang ? { TEST_LANG: meta.lang } : {}),
       ...(meta?.currency ? { TEST_CURRENCY: meta.currency } : {}),
+      ...(meta?.device ? { TEST_DEVICE: meta.device } : {}),
       // The open project: its addresses, saved login and tests folder.
       ...extraEnv,
     },
   });
   // The exact command first, so "what happens in the run" also says what was asked to run.
-  push(`> ${cmd} ${args.join(' ')}${meta?.lang ? `  (שפה: ${meta.lang})` : ''}${meta?.currency ? `  (מטבע: ${meta.currency})` : ''}`);
+  push(`> ${cmd} ${args.join(' ')}${meta?.lang ? `  (שפה: ${meta.lang})` : ''}${meta?.currency ? `  (מטבע: ${meta.currency})` : ''}${meta?.device === 'mobile' ? '  (תצוגת נייד)' : ''}`);
   const onData = (d) => d.toString().split(/\r?\n/).filter(Boolean).forEach((l) => (push(l), progress(l)));
   current.stdout.on('data', onData);
   current.stderr.on('data', onData);
@@ -325,7 +326,7 @@ function run(cmd, args, envName, meta, info = {}, extraEnv = {}) {
     if (meta && fresh) {
       const { passed, failed, flaky, skipped, duration } = s;
       const report = saveReport(meta.id);
-      record({ at: started, project: meta.project || null, env: envName, suite: meta.suite, lang: meta.lang || null, currency: meta.currency || null, task: meta.task || null, taskUrl: meta.task ? `${meta.taskBase}/_workitems/edit/${meta.task}` : null, batch: meta.batch, id: meta.id, report, passed, failed, flaky, skipped, duration, code });
+      record({ at: started, project: meta.project || null, env: envName, device: meta.device || null, suite: meta.suite, lang: meta.lang || null, currency: meta.currency || null, task: meta.task || null, taskUrl: meta.task ? `${meta.taskBase}/_workitems/edit/${meta.task}` : null, batch: meta.batch, id: meta.id, report, passed, failed, flaky, skipped, duration, code });
     }
     // A stopped run (code null) also drops the waiting runs, so "stop" really stops.
     if (code === null) queue = [];
@@ -365,7 +366,7 @@ function saveReport(id) {
 }
 
 // What a queued run is, without its test data (shown in the UI).
-const queueView = (q) => ({ id: q.id, batch: q.batch, project: q.project?.name || null, env: q.env, lang: q.lang, currency: q.currency, task: q.task, site: q.site, dashboard: q.dashboard, pages: q.pages });
+const queueView = (q) => ({ id: q.id, batch: q.batch, project: q.project?.name || null, env: q.env, device: q.device || null, lang: q.lang, currency: q.currency, task: q.task, site: q.site, dashboard: q.dashboard, pages: q.pages });
 function broadcastQueue() {
   saveQueue();
   broadcast('queue', { queue: queue.map(queueView), current: runInfo?.item || null });
@@ -387,7 +388,7 @@ function resumeQueue() {
 }
 
 // Turns one request from the UI into runs: one per chosen language (or one run when no language is chosen).
-function enqueue({ env = 'dev', headed = false, scopes = [], dashboard = false, dashPages = null, langs = [], currency = null, only = null, task = null, data = null, project = null }) {
+function enqueue({ env = 'dev', headed = false, scopes = [], dashboard = false, dashPages = null, langs = [], currency = null, only = null, task = null, data = null, project = null, device = null }) {
   // Tests the user left ticked in the list (null = all the tests of the chosen tabs / pages; [] = none of that part).
   const pick = (l) => (Array.isArray(l) ? l.filter((t) => typeof t === 'string' && t.trim()).slice(0, 300) : null);
   const onlySite = only ? pick(only.site) || [] : null, onlyDash = only ? pick(only.dash) || [] : null;
@@ -403,14 +404,14 @@ function enqueue({ env = 'dev', headed = false, scopes = [], dashboard = false, 
   const chosen = (Array.isArray(langs) ? langs : []).filter((l) => known.includes(l));
   const batch = `${Date.now()}`;
   const proj = project ? { id: project.id, name: project.name, vars: project.vars } : null;
-  const base = { batch, project: proj, scopeCount: Object.keys(SCOPES).length, env: env === 'prod' ? 'prod' : 'dev', headed: !!headed, data, task: /^\d{1,7}$/.test(String(task || '').replace(/^#/, '')) ? String(task).replace(/^#/, '') : null, taskBase: azure.workspaces().url };
+  const base = { batch, project: proj, scopeCount: Object.keys(SCOPES).length, env: env === 'prod' ? 'prod' : 'dev', device: device === 'mobile' ? 'mobile' : null, headed: !!headed, data, task: /^\d{1,7}$/.test(String(task || '').replace(/^#/, '')) ? String(task).replace(/^#/, '') : null, taskBase: azure.workspaces().url };
   const cur = CURRENCIES.includes(currency) && site.length ? currency : null;
   const items = [];
   if (site.length && chosen.length) {
     for (const lang of chosen) items.push({ ...base, lang, currency: cur, site, dashboard: false, pages: null, only: onlySite });
     if (dashboard) items.push({ ...base, lang: null, currency: null, site: [], dashboard: true, pages, only: onlyDash });
   } else items.push({ ...base, lang: null, currency: cur, site, dashboard: !!dashboard, pages, only: only ? [...(site.length ? onlySite : []), ...(dashboard ? onlyDash : [])] : null });
-  items.forEach((it, i) => (it.id = `${batch}-${i + 1}-${it.env}${it.lang ? '-' + it.lang : ''}`));
+  items.forEach((it, i) => (it.id = `${batch}-${i + 1}-${it.env}${it.device ? '-' + it.device : ''}${it.lang ? '-' + it.lang : ''}`));
   enqueue.lastBatch = batch;
   queue.push(...items);
   broadcastQueue();
@@ -435,7 +436,7 @@ function runNext() {
   if (item.headed) args.push('--headed', '--workers=1');
   const suite = all ? 'all' : item.site.join(',');
   const left = queue.filter((q) => q.batch === item.batch).length;
-  run('npx', args, item.env, { project: item.project?.id, suite, lang: item.lang, currency: item.currency, task: item.task, taskBase: item.taskBase, batch: item.batch, id: item.id }, { site: item.site, dashboard: item.dashboard, pages: item.pages, lang: item.lang, currency: item.currency, item: queueView(item), batchLeft: left, queued: queue.length }, item.project?.vars);
+  run('npx', args, item.env, { project: item.project?.id, suite, device: item.device, lang: item.lang, currency: item.currency, task: item.task, taskBase: item.taskBase, batch: item.batch, id: item.id }, { site: item.site, dashboard: item.dashboard, pages: item.pages, lang: item.lang, currency: item.currency, item: queueView(item), batchLeft: left, queued: queue.length }, item.project?.vars);
   broadcastQueue();
 }
 
@@ -573,7 +574,38 @@ async function saveHandoffTest(id, item, P = agentProject) {
   const code = item?.handoff?.code || '';
   if (!code) throw err(404, 'אין במסירה של המפתחת בדיקה אוטומטית');
   if (!/fixtures\/test/.test(code) || !/@task-\d+/.test(code)) throw err(400, 'הבדיקה במסירה לא בנויה לפי התשתית (חסר הייבוא מ-fixtures/test או התגית @task). צריך לבקש מהמפתחת להריץ שוב את הפקודה.');
-  const rel = `${P?.testsDir || 'tests/site'}/tasks/task-${id}.spec.ts`;
+  const t = await saveSpec(`${P?.testsDir || 'tests/site'}/tasks/task-${id}.spec.ts`, code, `task-${id}.spec.ts`, 'הבדיקה מהמסירה לא נטענת', P);
+  return { ...t, area: item.handoff.area, by: item.handoff.by };
+}
+
+// The test built from a bug ("אימות התיקון"), after the user approved it: <tests folder>/tasks/bug-<id>.spec.ts
+// (the project's own tests folder, or tests/site; runs here go by the tag @bug-<id>).
+const bugTestFile = (id, P) => `${P?.testsDir || 'tests/site'}/tasks/bug-${id}.spec.ts`;
+
+// What a bug test does, in Hebrew (title, sources, steps, checks, what is left for the eye), kept next to its spec.
+const planFile = (rel) => rel.replace(/.spec.ts$/, '.plan.json');
+function readPlan(rel) {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, planFile(rel)), 'utf-8')); } catch { return null; }
+}
+function writePlan(rel, plan) {
+  if (!plan || typeof plan !== 'object') return;
+  const pick = (k) => (Array.isArray(plan[k]) ? plan[k].map(String).slice(0, 60) : []);
+  fs.writeFileSync(path.join(ROOT, planFile(rel)), JSON.stringify({ title: String(plan.title || ''), basis: pick('basis'), steps: pick('steps'), checks: pick('checks'), manual: pick('manual') }, null, 2));
+}
+function savedBugTest(id, P) {
+  const rel = bugTestFile(id, P);
+  return fs.existsSync(path.join(ROOT, rel)) ? { area: 'site', file: rel, code: fs.readFileSync(path.join(ROOT, rel), 'utf-8'), plan: readPlan(rel) } : null;
+}
+async function saveBugTest(id, code, P) {
+  const err = (status, message) => Object.assign(new Error(message), { status });
+  if (!/fixtures\/test/.test(code) || !code.includes(`@bug-${id}`)) throw err(400, `הבדיקה לא בנויה לפי התשתית (חסר הייבוא מ-fixtures/test או התגית @bug-${id})`);
+  const t = await saveSpec(bugTestFile(id, P), code, `bug-${id}.spec.ts`, 'הבדיקה שנבנתה מהבאג לא נטענת', P);
+  return { ...t, area: 'site' };
+}
+
+/** Writes a spec, checks that Playwright loads it (else puts back the previous version) and returns its test names. */
+async function saveSpec(rel, code, marker, failText, P) {
+  const err = (status, message) => Object.assign(new Error(message), { status });
   const file = path.join(ROOT, rel);
   const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : null;
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -589,11 +621,11 @@ async function saveHandoffTest(id, item, P = agentProject) {
     // The previous version (if any) is kept, so a broken handoff never removes a working test.
     if (before === null) fs.rmSync(file, { force: true });
     else fs.writeFileSync(file, before, 'utf-8');
-    throw err(400, `הבדיקה מהמסירה לא נטענת: ${listed.out.slice(-300)}`);
+    throw err(400, `${failText}: ${listed.out.slice(-300)}`);
   }
   testIndexReset();
-  const titles = listed.out.split('\n').filter((l) => l.includes(`task-${id}.spec.ts`)).map((l) => l.split(' › ').pop().trim()).filter(Boolean);
-  return { file: rel, titles, area: item.handoff.area, by: item.handoff.by };
+  const titles = listed.out.split('\n').filter((l) => l.includes(marker)).map((l) => l.split(' › ').pop().trim()).filter(Boolean);
+  return { file: rel, titles };
 }
 
 // A test run an agent can wait for: queued like any run (so it waits its turn), resolved when its batch ended.
@@ -614,6 +646,53 @@ function readPlaces() {
     return {};
   }
 }
+
+// ---------- scheduled reports: the daily summary, the sprint status and the monthly report, made on their own ----------
+const REPORT_SCHED_FILE = path.join(ROOT, 'history', 'report-schedules.json');
+const REPORTS_DIR = path.join(ROOT, 'history', 'reports');
+const REPORT_KINDS = { daily: 'סיכום יומי', team: 'מצב כל המשימות בספרינט', monthly: 'דוח חודשי' };
+const SCHED_DEFAULT = { daily: { on: false, at: '17:00', days: [0, 1, 2, 3, 4] }, team: { on: false, at: '09:00', days: [0] }, monthly: { on: false, at: '09:00', day: 1 } };
+function readReportSched() {
+  let d = {};
+  try { d = JSON.parse(fs.readFileSync(REPORT_SCHED_FILE, 'utf-8')); } catch {}
+  const s = {};
+  for (const k of Object.keys(SCHED_DEFAULT)) s[k] = { ...SCHED_DEFAULT[k], ...(d.sched?.[k] || {}) };
+  return { sched: s, last: d.last || {}, made: Array.isArray(d.made) ? d.made : [] };
+}
+function writeReportSched(d) {
+  fs.mkdirSync(path.dirname(REPORT_SCHED_FILE), { recursive: true });
+  fs.writeFileSync(REPORT_SCHED_FILE, JSON.stringify(d, null, 2));
+}
+const prevMonth = (ymd) => { const [y, m] = ymd.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
+async function makeReport(kind, today) {
+  let data;
+  if (kind === 'daily') { data = await azure.daily(today); data.runs = readHistory().filter((r) => azure.ilDate(r.at) === data.date); }
+  else if (kind === 'team') data = await azure.teamStatus();
+  else { data = await azure.monthly(prevMonth(today)); data.runs = readHistory().filter((r) => azure.ilDate(r.at).startsWith(data.month)); }
+  const id = `${Date.now()}-${kind}`;
+  fs.mkdirSync(REPORTS_DIR, { recursive: true });
+  fs.writeFileSync(path.join(REPORTS_DIR, id + '.json'), JSON.stringify(data));
+  return { id, kind, at: new Date().toISOString(), name: REPORT_KINDS[kind] };
+}
+let reportBusy = false;
+setInterval(async () => {
+  if (reportBusy) return;
+  const now = new Date(), hhmm = now.toTimeString().slice(0, 5), today = now.toLocaleDateString('sv');
+  const d = readReportSched();
+  const due = Object.entries(d.sched).find(([k, s]) => s.on && d.last[k] !== today && hhmm >= s.at && (k === 'monthly' ? now.getDate() === Number(s.day) : (s.days || []).includes(now.getDay())));
+  if (!due) return;
+  const [kind] = due;
+  reportBusy = true;
+  d.last[kind] = today; writeReportSched(d);
+  try {
+    const r = await makeReport(kind, today);
+    const cur = readReportSched();
+    cur.made = [r, ...cur.made].slice(0, 40); writeReportSched(cur);
+    broadcast('report', r);
+  } catch (e) {
+    broadcast('report', { kind, error: e.message, name: REPORT_KINDS[kind] });
+  } finally { reportBusy = false; }
+}, 60_000).unref();
 
 const AGENTS_FILE = path.join(ROOT, 'history', 'agents.json');
 const readAgents = () => {
@@ -665,6 +744,10 @@ const agents = require('./agents').create({
   summary: () => summary(),
   lastRun: () => readHistory().filter((h) => h.suite).slice(-1)[0] || {},
   readPlaces,
+  // The areas (tags) the tests have, so an agent picks only areas that exist.
+  get scopes() {
+    return Object.keys(SCOPES);
+  },
 });
 let agentRun = null; // the agent working now: { id, name, title, started, log, status, result, error }
 const agentView = () => ({ current: agentRun, recent: (readAgents().runs || []).slice(0, 15) });
@@ -721,7 +804,9 @@ function serveFile(res, file) {
     res.writeHead(404);
     return res.end('Not found');
   }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+  // Pages are never kept by the browser: after an update it always gets the new version (no stale screens).
+  const ext = path.extname(file).toLowerCase();
+  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', ...(ext === '.html' ? { 'Cache-Control': 'no-store' } : {}) });
   fs.createReadStream(file).pipe(res);
 }
 
@@ -936,7 +1021,7 @@ const server = http.createServer(async (req, res) => {
     refreshScopes(P?.testsDir);
     const n = enqueue({
       project: P,
-      env: last.env || 'dev', scopes: Object.keys(SCOPES), langs: last.lang ? [last.lang] : [], currency: last.currency || null,
+      env: last.env || 'dev', device: last.device || null, scopes: Object.keys(SCOPES), langs: last.lang ? [last.lang] : [], currency: last.currency || null,
       only: { site: [title], dash: [] },
     });
     return n ? json(200, { ok: true, queued: queue.length, running: !!current }) : json(400, { error: 'לא הצלחתי להריץ את הבדיקה' });
@@ -982,7 +1067,8 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/stop' && req.method === 'POST') {
     queue = [];
     broadcastQueue();
-    if (current) current.kill();
+    // On Windows kill() stops only the shell, not Playwright under it, so the whole process tree is killed.
+    if (current) { if (process.platform === 'win32' && current.pid) spawnSync('taskkill', ['/PID', String(current.pid), '/T', '/F'], { windowsHide: true }); else current.kill(); }
     return json(200, { ok: true });
   }
   if (url.pathname === '/api/summary') return json(200, summary() || {});
@@ -999,7 +1085,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/ai/status') return json(200, ai.status());
   if (url.pathname === '/api/ai/key' && req.method === 'POST') {
     const { key = '' } = await body(req);
-    if (key && !/^sk-ant-[\w-]{20,}$/.test(String(key).trim())) return json(400, { error: 'זה לא נראה כמו מפתח API של Claude (מתחיל ב-sk-ant-)' });
+    if (key && !/^sk-ant-[\w-]{20,}$/.test(String(key).trim())) return json(400, { error: 'זה לא נראה כמו מפתח של קלוד (מתחיל ב-sk-ant-)' });
     ai.saveKey(key);
     return json(200, ai.status());
   }
@@ -1039,6 +1125,58 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/api/record/stop' && req.method === 'POST') return json(200, (await recorder.stop()) || {});
   // The automatic test from the developer's handoff of a task (see saveHandoffTest).
+  // A full test from a bug's "how to verify the fix": a draft by Claude (nothing is saved), saved only after approval.
+  if (url.pathname === '/api/bug/test' && req.method === 'GET') {
+    const id = String(url.searchParams.get('id') || '');
+    if (!/^\d{1,7}$/.test(id)) return json(400, { error: 'צריך מספר באג' });
+    return json(200, { saved: savedBugTest(id, P) });
+  }
+  if (url.pathname === '/api/bug/test-draft' && req.method === 'POST') {
+    try {
+      const { id } = await body(req);
+      if (!/^\d{1,7}$/.test(String(id))) return json(400, { error: 'צריך מספר באג' });
+      const item = await azure.getItem(id);
+      const plain = (h) =>
+        String(h || '')
+          .replace(/<br\s*\/?>/gi, '\n')
+          .replace(/<\/(p|div|li|tr|h\d)>/gi, '\n')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+          .replace(/[ \t]+/g, ' ')
+          .replace(/\n\s*\n+/g, '\n')
+          .trim();
+      const text = [plain(item.html), item.accept ? `אימות / קריטריונים:\n${plain(item.accept)}` : ''].filter(Boolean).join('\n');
+      // Comments come newest first; Claude gets them in order, so updates come last.
+      const comments = (item.comments || []).slice().reverse().map((c) => ({ by: c.by, text: plain(c.html).slice(0, 1200) })).filter((c) => c.text);
+      const rel = bugTestFile(id, P);
+      const exampleFile = path.join(ROOT, 'tests', 'site', 'tasks', 'task-1596.spec.ts');
+      const draft = await ai.testFromBug({
+        item, text, comments,
+        urls: P ? { dev: { site: P.site.dev, dashboard: P.dash.dev, api: P.api.dev }, prod: { site: P.site.prod, dashboard: P.dash.prod, api: P.api.prod } } : azure.CFG.envs,
+        example: !P?.testsDir && fs.existsSync(exampleFile) ? fs.readFileSync(exampleFile, 'utf-8') : '',
+        product: P ? `${P.name}${P.description ? ` – ${P.description}` : ''}` : '',
+        up: '../'.repeat(rel.split('/').length - 1),
+        areas: refreshScopes(P?.testsDir).filter((s) => !/^(task|bug)-\d+$/.test(s)),
+        siteHelper: !P?.testsDir,
+      });
+      const basis = [item.html && 'התיאור', item.accept && 'אימות התיקון', comments.length && `${comments.length} הערות בדיון`, item.handoff && `המסירה של ${item.handoff.by}`].filter(Boolean);
+      return json(200, { ...draft, steps: Array.isArray(draft.steps) ? draft.steps : [], basis, id: item.id, bugTitle: item.title });
+    } catch (e) {
+      return json(e.code === 'AUTH' ? 401 : e instanceof ai.AiError ? 400 : 500, { error: e.message, code: e.code });
+    }
+  }
+  if (url.pathname === '/api/bug/test-save' && req.method === 'POST') {
+    try {
+      const { id, code, plan } = await body(req);
+      if (!/^\d{1,7}$/.test(String(id))) return json(400, { error: 'צריך מספר באג' });
+      if (!String(code || '').trim()) return json(400, { error: 'אין קוד לבדיקה' });
+      const t = await saveBugTest(String(id), String(code), P);
+      writePlan(t.file, plan);
+      return json(200, t);
+    } catch (e) {
+      return json(e.status || 500, { error: e.message });
+    }
+  }
   if (url.pathname === '/api/handoff/test' && req.method === 'POST') {
     try {
       const { id } = await body(req);
@@ -1050,6 +1188,24 @@ const server = http.createServer(async (req, res) => {
   }
 
   /* ---------- agents ---------- */
+  // Scheduled reports: the schedules and the made ones (GET), one schedule (POST), one made report (GET).
+  if (url.pathname === '/api/report-schedule' && req.method === 'GET') { const d = readReportSched(); return json(200, { sched: d.sched, made: d.made, kinds: REPORT_KINDS }); }
+  if (url.pathname === '/api/report-schedule' && req.method === 'POST') {
+    const b = await body(req);
+    if (!SCHED_DEFAULT[b.kind]) return json(400, { error: 'דוח לא מוכר' });
+    const d = readReportSched();
+    const at = /^\d{2}:\d{2}$/.test(b.at || '') ? b.at : d.sched[b.kind].at;
+    d.sched[b.kind] = b.kind === 'monthly'
+      ? { on: !!b.on, at, day: Math.min(28, Math.max(1, Number(b.day) || 1)) }
+      : { on: !!b.on, at, days: Array.isArray(b.days) ? [...new Set(b.days.map(Number).filter((x) => x >= 0 && x <= 6))].sort() : d.sched[b.kind].days };
+    writeReportSched(d);
+    return json(200, { sched: d.sched });
+  }
+  if (url.pathname === '/api/report-made' && req.method === 'GET') {
+    const id = String(url.searchParams.get('id') || '');
+    if (!/^\d+-(daily|team|monthly)$/.test(id)) return json(400, { error: 'דוח לא מוכר' });
+    try { return json(200, JSON.parse(fs.readFileSync(path.join(REPORTS_DIR, id + '.json'), 'utf-8'))); } catch { return json(404, { error: 'הדוח לא נמצא' }); }
+  }
   if (url.pathname === '/api/agents' && req.method === 'GET') {
     const settings = agentSettings();
     // Inside a project: its own agents (the old ones with no project are shown in every project).
@@ -1105,7 +1261,7 @@ const server = http.createServer(async (req, res) => {
       if (!rec) return json(404, { error: 'ההקלטה לא נמצאה' });
       const urls = P ? { dev: { site: P.site.dev, dashboard: P.dash.dev }, prod: { site: P.site.prod, dashboard: P.dash.prod } } : Object.fromEntries(Object.entries(azure.CFG.envs).map(([k, v]) => [k, { site: v.site, dashboard: v.dashboard }]));
       const r = await ai.testFromRecording({ recording: rec, name: b.name, notes: b.notes, urls });
-      if (!/@recorded/.test(r.code || '') || !/fixtures\/test/.test(r.code)) return json(400, { error: 'Claude החזיר בדיקה לא במבנה של הפרויקט. נסי שוב.' });
+      if (!/@recorded/.test(r.code || '') || !/fixtures\/test/.test(r.code)) return json(400, { error: 'קלוד החזיר בדיקה לא במבנה של הפרויקט. נסי שוב.' });
       const slug = String(r.fileName || b.name || 'recorded').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'recorded';
       const dir = path.join(ROOT, P?.testsDir || 'tests/site', 'recorded');
       fs.mkdirSync(dir, { recursive: true });

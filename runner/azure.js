@@ -95,11 +95,14 @@ const worker = { ctx: null, page: null, starting: null };
 // dev.azure.com keeps its sign-in in session cookies, which Chrome drops when the window closes
 // (the login window, or the hidden one on every server restart). Keep a copy and put them back.
 const COOKIES_FILE = path.join(ROOT, '.auth', 'azure-cookies.json');
-const AZ_DOMAIN = /(^|\.)(dev\.azure\.com|visualstudio\.com)$/;
+// Also Microsoft's own sign-in cookies, so an expired Azure sign-in is renewed quietly after a restart.
+const AZ_DOMAIN = /(^|\.)(dev\.azure\.com|visualstudio\.com|login\.microsoftonline\.com|login\.live\.com|login\.windows\.net)$/;
+let savedAt = 0;
 async function saveCookies(ctx) {
   try {
     const list = (await ctx.cookies()).filter((c) => AZ_DOMAIN.test(c.domain.replace(/^\./, '')));
     if (list.length) fs.writeFileSync(COOKIES_FILE, JSON.stringify(list));
+    savedAt = Date.now();
   } catch {}
 }
 async function restoreCookies(ctx) {
@@ -129,6 +132,8 @@ async function workerPage() {
     await restoreCookies(ctx);
     const page = ctx.pages()[0] || (await ctx.newPage());
     await page.goto(`${ORG}/_apis/connectionData`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+    // An expired Azure sign-in goes through Microsoft's sign-in, which comes back by itself while Microsoft still knows her.
+    if (new URL(page.url()).host !== 'dev.azure.com') await page.waitForURL((u) => u.host === 'dev.azure.com', { timeout: 25_000 }).catch(() => {});
     if (new URL(page.url()).host !== 'dev.azure.com') {
       await ctx.close().catch(() => {});
       throw new AzureError('AUTH', SESSION_EXPIRED);
@@ -171,6 +176,8 @@ async function browserFetch(url, { method, body, type, raw }) {
     await closeWorker();
     throw new AzureError('AUTH', SESSION_EXPIRED);
   }
+  // The sign-in is renewed while the page lives; the copy is kept fresh for the next restart.
+  if (r.status === 200 && Date.now() - savedAt > 5 * 60_000 && worker.ctx) saveCookies(worker.ctx);
   return { status: r.status, type: r.type, text: r.text, buf: r.b64 != null ? Buffer.from(r.b64, 'base64') : null };
 }
 
