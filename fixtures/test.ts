@@ -34,6 +34,8 @@ function loadData(): TestData {
 }
 
 type Fixtures = {
+  /** Live screenshots of every page opened and every step (automatic). */
+  liveShots: void;
   env: EnvConfig;
   data: TestData;
   /** Adds a note from test-data.json to the HTML report of the current test. */
@@ -66,6 +68,43 @@ export const test = base.extend<Fixtures>({
     async ({ context, env }, use) => {
       await setSiteLanguage(context, env, process.env.TEST_LANG, process.env.TEST_CURRENCY);
       await use();
+    },
+    { auto: true },
+  ],
+  /**
+   * Live screenshots: every page the test opens, and the screen after every step, become pictures of the result
+   * (named "📸 ..."), so what the test saw can be looked at without opening the site. Up to 40 per test.
+   */
+  liveShots: [
+    async ({ page }, use, testInfo) => {
+      const MAX = 40;
+      let n = 0, chain: Promise<void> = Promise.resolve(), prevStep = '', lastLabel = '';
+      const shoot = (label: string) => {
+        if (n >= MAX || page.isClosed() || label === lastLabel) return;
+        lastLabel = label;
+        const no = ++n;
+        chain = chain.then(async () => {
+          const num = String(no).padStart(2, '0');
+          const file = testInfo.outputPath(`live-${num}.png`);
+          const ok = await page.screenshot({ path: file, timeout: 8000 }).then(() => true, () => false);
+          if (ok) fs.writeFileSync(testInfo.outputPath(`live-${num}.txt`), label);
+          if (ok) await testInfo.attach(`📸 ${num} ${label}`.slice(0, 180), { path: file, contentType: 'image/png' }).catch(() => {});
+        });
+      };
+      const path = (u: string) => { try { const x = new URL(u); return decodeURIComponent(x.pathname + x.search).slice(0, 120); } catch { return u.slice(0, 120); } };
+      page.on('load', () => shoot(`נפתח הדף ${path(page.url())}`));
+      // A step written by the test: the screen as the previous step left it.
+      const push = testInfo.annotations.push.bind(testInfo.annotations);
+      testInfo.annotations.push = (...items: any[]) => {
+        for (const a of items) {
+          if (a?.type === 'צעד') { if (prevStep) shoot(`אחרי: ${prevStep}`); prevStep = String(a.description || ''); }
+          if (a?.type === 'בדיקה') { try { const c = JSON.parse(a.description); if (c.ok === null) shoot(`לבדוק בעין: ${c.label}`); } catch {} }
+        }
+        return push(...items);
+      };
+      await use();
+      if (!page.isClosed()) { shoot(prevStep ? `אחרי: ${prevStep}` : 'המסך בסוף הבדיקה'); }
+      await chain.catch(() => {});
     },
     { auto: true },
   ],

@@ -543,7 +543,9 @@ function summary(file = RESULTS) {
             error,
             errorHe: t.status === 'expected' ? '' : explainError(error, checks),
             bugs: links[key] || [],
-            shots: (res.attachments || []).filter((a) => a.path && (a.contentType || '').startsWith('image/')).map((a) => a.path),
+            shots: (res.attachments || []).filter((a) => a.path && (a.contentType || '').startsWith('image/') && !String(a.name || '').startsWith('📸')).map((a) => a.path),
+            // what the test saw, screen by screen (fixtures/test.ts liveShots)
+            live: (res.attachments || []).filter((a) => a.path && String(a.name || '').startsWith('📸')).map((a) => ({ p: a.path, name: String(a.name).replace(/^📸\s*\d+\s*/, '') })),
           });
         }
       }
@@ -1029,6 +1031,44 @@ const server = http.createServer(async (req, res) => {
     const data = await body(req);
     fs.writeFileSync(DATA, JSON.stringify(data, null, 2) + '\n', 'utf-8');
     return json(200, { ok: true });
+  }
+  // A page of the site under test, opened in the system's own browser window with the saved sign-in.
+  if (url.pathname === '/api/open-page' && req.method === 'POST') {
+    const u = String((await body(req)).url || '');
+    const hostOf = (x) => { try { return new URL(x).host; } catch { return ''; } };
+    const e = !P ? null : [P.site.dev, P.dash.dev].filter(Boolean).map(hostOf).includes(hostOf(u)) ? 'dev' : [P.site.prod, P.dash.prod].filter(Boolean).map(hostOf).includes(hostOf(u)) ? 'prod' : null;
+    const state = e ? P.storage(e) : '';
+    if (!e || !/^https?:\/\//.test(u)) return json(200, { opened: false });
+    const child = spawn(process.execPath, ['scripts/open-page.js'], {
+      cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: false,
+      env: { ...process.env, OPEN_URL: u, OPEN_STATE: state, OPEN_ENV: e, NODE_OPTIONS: [process.env.NODE_OPTIONS, '--use-system-ca'].filter(Boolean).join(' ') },
+    });
+    child.unref();
+    return json(200, { opened: true, env: e });
+  }
+  // The live pictures of the run going on now (fixtures/test.ts liveShots), newest last.
+  if (url.pathname === '/api/live') {
+    const since = Number(url.searchParams.get('since')) || Date.now() - 60 * 60 * 1000;
+    const out = [];
+    const walk = (dir, depth) => {
+      if (depth > 4) return;
+      let list = [];
+      try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const d of list) {
+        const full = path.join(dir, d.name);
+        if (d.isDirectory()) walk(full, depth + 1);
+        else if (/^live-\d+\.png$/.test(d.name)) {
+          const at = fs.statSync(full).mtimeMs;
+          if (at < since) continue;
+          let name = '';
+          try { name = fs.readFileSync(full.replace(/\.png$/, '.txt'), 'utf8'); } catch {}
+          out.push({ p: full, name, at });
+        }
+      }
+    };
+    walk(path.join(REPORTS, 'artifacts'), 0);
+    out.sort((a, b) => a.at - b.at);
+    return json(200, out.slice(-60));
   }
   if (url.pathname === '/api/login-check') {
     const e = url.searchParams.get('env') === 'prod' ? 'prod' : 'dev';

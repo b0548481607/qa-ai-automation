@@ -742,6 +742,19 @@
 
   tr.pendingRow td { background: #fff8e6; }
   .pill.amber { background: #fff1cc; color: #8a5a00; }
+
+  .live { margin-top: 8px; }
+  .live > summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--ink, #1b1f2a); }
+  .liveStrip { display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px 10px; scroll-snap-type: x proximity; }
+  .liveStrip a { flex: 0 0 210px; scroll-snap-align: start; text-decoration: none; color: inherit; background: #fff; border: 1px solid #e3e8f3; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .liveStrip a:hover { border-color: #0b5cff; box-shadow: 0 2px 10px rgba(11, 92, 255, .12); }
+  .liveStrip img { width: 100%; height: 130px; object-fit: cover; object-position: top; background: #f3f5f9; display: block; }
+  .liveStrip span { font-size: 12px; line-height: 1.35; padding: 6px 8px; color: #4b5563; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .liveStrip span b { color: #0b5cff; }
+
+  .liveHead { font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .liveDot { width: 9px; height: 9px; border-radius: 50%; background: #e11d48; box-shadow: 0 0 0 0 rgba(225, 29, 72, .5); animation: livePulse 1.4s infinite; }
+  @keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, .5); } 70% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); } 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
 </head>
@@ -1179,16 +1192,16 @@
       <p class="sub">כדי לא להתחבר כל פעם מחדש. ההתחברויות נשמרות רק במחשב שלך (בתיקייה ‎.auth) ולא עולות לגיט.</p>
       <div id="loginState" class="stack" style="margin-bottom:16px"></div>
       <ol class="how">
-        <li><b>האתר:</b> בהתחברות מסמנים <b>Remember me</b>. כך ההתחברות נשמרת לתקופה ארוכה, ולא רק לשעה.</li>
-        <li><b>Vercel (רק ב-DEV):</b> במקום להתחבר כל פעם, מבקשים מהמפתחים "Protection Bypass for Automation" ומדביקים כאן. עם המפתח לא צריך להתחבר ל-Vercel בכלל.</li>
+        <li><b>האתר:</b> בהתחברות מסמנים <b>"להישאר מחובר"</b>. כך ההתחברות נשמרת לתקופה ארוכה, ולא רק לשעה.</li>
+        <li><b>שער הכניסה (רק ב-DEV):</b> במקום להתחבר כל פעם, מבקשים מהמפתחים "Protection Bypass for Automation" ומדביקים כאן. עם המפתח לא צריך להתחבר לשער הכניסה בכלל.</li>
       </ol>
       <div class="row">
-        <input type="password" id="vcSecret" placeholder="להדביק כאן את מפתח העקיפה של Vercel" style="max-width:420px" autocomplete="off">
+        <input type="password" id="vcSecret" placeholder="להדביק כאן את מפתח העקיפה של שער הכניסה" style="max-width:420px" autocomplete="off">
         <button class="btn" id="vcSave">שמירה</button>
         <button class="btn danger" id="vcClear" hidden>מחיקת המפתח</button>
       </div>
       <h3 style="margin:18px 0 6px">🔐 מייל וסיסמה לחלון ההתחברות</h3>
-      <p class="notes" style="margin:0 0 8px">חלון ההתחברות ימלא אותם לבד, ויסמן Remember me. אם נשלח קוד למייל, מקלידים רק אותו. הסיסמה נשמרת מוצפנת על ידי Windows: רק המשתמש שלך, במחשב הזה, יכול לפתוח אותה. היא לא עולה לגיט ולא חוזרת לדפדפן.</p>
+      <p class="notes" style="margin:0 0 8px">חלון ההתחברות ימלא אותם לבד, ויסמן "להישאר מחובר". אם נשלח קוד למייל, מקלידים רק אותו. הסיסמה נשמרת מוצפנת על ידי המחשב: רק המשתמש שלך, במחשב הזה, יכול לפתוח אותה. היא לא עולה לגיט ולא חוזרת לדפדפן.</p>
       <div id="credState" class="notes" style="margin-bottom:8px"></div>
       <div class="row" style="gap:8px">
         <div class="seg" id="credEnv"><button type="button" data-env="prod" class="on">ייצור</button><button type="button" data-env="dev">DEV</button></div>
@@ -1433,12 +1446,12 @@ async function loadLoginState() {
     const s = a[e];
     const until = s?.until ? new Date(s.until).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '';
     const [cls, text] = !s ? ['warn', 'לא מחוברת'] : !s.ok ? ['bad', 'ההתחברות פגה'] : ['ok', `מחוברת${until ? ' עד ' + until : ''}`];
-    const short = s?.ok && s.until && new Date(s.until) - Date.now() < 2 * 864e5 ? ' · ההתחברות קצרה: בפעם הבאה כדאי לסמן Remember me' : '';
+    const short = s?.ok && s.until && new Date(s.until) - Date.now() < 2 * 864e5 ? ' · ההתחברות קצרה: בפעם הבאה כדאי לסמן "להישאר מחובר"' : '';
     return `<div class="alert ${cls}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${ENV_LABEL[e]}:</b> ${text}${short}<span class="spacer"></span>
       <button type="button" class="btn mini" data-login="${e}">🔑 התחברות ל-${ENV_LABEL[e]}</button></div>`;
   };
   $('#loginState').innerHTML = line('dev') + line('prod') +
-    `<div class="alert ${a.vercelBypass ? 'ok' : 'warn'}"><b>Vercel:</b> ${a.vercelBypass ? 'מפתח עקיפה מוגדר. ב-DEV לא צריך להתחבר ל-Vercel' : 'אין מפתח עקיפה. ב-DEV צריך להתחבר ל-Vercel בכל התחברות'}</div>`;
+    `<div class="alert ${a.vercelBypass ? 'ok' : 'warn'}"><b>שער הכניסה:</b> ${a.vercelBypass ? 'מפתח עקיפה מוגדר. ב-DEV לא צריך להתחבר לשער הכניסה' : 'אין מפתח עקיפה. ב-DEV צריך להתחבר לשער הכניסה בכל התחברות'}</div>`;
   $('#vcClear').hidden = !a.vercelBypass;
 }
 $('#vcSave').onclick = async () => {
@@ -1582,8 +1595,8 @@ async function login(e = env) {
   $$('.modal.on').forEach(m => m.classList.remove('on'));
   const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ env: e }) });
   if (!r.ok) return toast('יש ריצה פעילה. אפשר להתחבר אחרי שהיא תסתיים');
-  show('runs');
-  toast(`נפתח חלון התחברות ל-${ENV_LABEL[e]}. ${e === 'dev' ? 'מתחברים ל-Vercel ואחר כך לאתר, ומסמנים Remember me' : 'מתחברים לאתר ומסמנים Remember me'}`, 7000);
+  if (curView !== 'verify') show('runs');
+  toast(`נפתח חלון התחברות ל-${ENV_LABEL[e]}. ${e === 'dev' ? 'מתחברים קודם לשער הכניסה ואחר כך לאתר, ומסמנים "להישאר מחובר"' : 'מתחברים לאתר ומסמנים "להישאר מחובר"'}`, 7000);
 }
 $('#loginBtn').onclick = async () => {
   if ($('#loginBtn').dataset.ok && !(await confirmBox('את כבר מחוברת', `<p style="margin:0">ההתחברות ל-${ENV_LABEL[env]} עדיין בתוקף, ואין צורך להתחבר שוב.</p>
@@ -1820,7 +1833,13 @@ function renderNowRun(info) {
     <div class="notes" style="margin-top:4px">${info.total ? `הסתיימו ${info.done} מתוך ${info.total} בדיקות${info.failed ? ` · <span class="bad">${info.failed} נכשלו</span>` : ''}` : 'מכין את הבדיקות…'}</div>
     <div class="meter"><i style="width:${pct}%"></i></div>`;
 }
+let liveTimer = null;
 function setRunning(on, started) {
+  clearInterval(liveTimer);
+  let lb = document.getElementById('nowLive');
+  if (!lb) { lb = document.createElement('div'); lb.id = 'nowLive'; $('#nowRun').after(lb); }
+  if (!on) lb.innerHTML = '';
+  else { const t0 = (started || Date.now()) - 2000; const tick = async () => { lb.innerHTML = liveHtml(await liveNow(t0)); }; tick(); liveTimer = setInterval(tick, 4000); }
   $('#running').classList.toggle('on', on); $('#stop').disabled = !on;
   $('#loginBtn').disabled = on; isRunning = on;
   // Choices stay open while a run is going: they build the next run, which waits in the queue.
@@ -2040,6 +2059,15 @@ es.addEventListener('status', (e) => {
 });
 // A clear window at the end of every run: what ran, what passed, and where to look next.
 function runDone(s) {
+  // Signed in from the task screen: the test she wanted starts by itself.
+  if (s.kind === 'login' && s.code === 0 && afterLoginRun && curView === 'verify' && item?.id === afterLoginRun.id && s.env === afterLoginRun.env) {
+    afterLoginRun = null;
+    toast(`ההתחברות ל-${ENV_LABEL[s.env]} נשמרה ✔ מריצה את הבדיקה…`, 5000);
+    setTimeout(() => $('#vRunBtn').click(), 800);
+    return;
+  }
+  // The task's own test: its result is filled in on the task screen, no extra window.
+  if (s.kind !== 'login' && s.fresh && taskRunOn && curView === 'verify') return;
   if (s.kind === 'login') return toast(s.code === 0 ? `ההתחברות ל-${ENV_LABEL[s.env]} נשמרה ✔` : 'ההתחברות לא הושלמה. אפשר לנסות שוב', 5000);
   const m = s.summary || {};
   if (s.batchLeft) return toast(`ריצה הסתיימה${s.lang ? ` (${LANG_HE[s.lang] || s.lang})` : ''}: ${m.passed ?? 0} עברו, ${m.failed ?? 0} נכשלו. ממשיכה לריצה הבאה בתור…`, 5000);
@@ -2755,8 +2783,15 @@ function bindAgentReport(box, r) {
 /* ---------- the developer's QA handoff (the /qa-handoff command) ---------- */
 let handoffRun = null; // the result of the automatic test from the handoff, for the note and the bug
 const hList = (l, tag = 'ul') => l.length ? `<${tag} class="acts" style="font-size:14px">${l.map(x => `<li>${esc(x)}</li>`).join('')}</${tag}>` : '';
+// A developer's note in her own words: a comment by someone other than the tester that says what was done / where to check.
+function devNotesOf(it) {
+  const plain = (x) => String(x || '').replace(/<[^>]+>/g, ' ');
+  return (it.comments || []).filter(c => c.by && c.by !== it.assignedTo && /מה בוצע|לבדיקה|בענף|תוקן|תיקון|קומיט|commit|pull request|\bPR\b|branch|fixed/i.test(plain(c.html)));
+}
 function handoffHtml(it) {
   const h = it.handoff;
+  if (!h && devNotesOf(it).length) return `<div class="alert" style="margin-bottom:14px;background:#eef4ff;border:1px solid #c9dafd;color:#1e3a8a"><b>✍️ יש הערה מהמפתחת</b> (היא מופיעה למטה, בהערות). היא לא בתבנית המסירה המלאה, אז אין בה צעדים מסודרים ובדיקה אוטומטית מוכנה. אם רוצים, אפשר לבקש ממנה מסירה מלאה.
+    <div class="row" style="margin-top:8px"><button type="button" class="btn mini ghost" id="hAsk">📋 להעתיק בקשה למפתחת</button></div></div>`;
   if (!h) return `<div class="alert warn" style="margin-bottom:14px"><b>🧪 אין עדיין מסירה מהמפתחת</b><br>
     המסירה כוללת צעדים, מה אמור להופיע, מה עלול להישבר ובדיקה אוטומטית. המפתחת מכינה אותה בפקודה <code>/qa-handoff ${esc(it.id)}</code>.
     <div class="row" style="margin-top:8px"><button type="button" class="btn mini" id="hAsk">📋 להעתיק בקשה למפתחת</button></div></div>`;
@@ -2795,9 +2830,11 @@ function updateRunBtn() {
 let verWatch = false; // every time the screen opens: in the background
 document.getElementById('vWatch')?.addEventListener('click', (e) => { const b = e.target.closest('button[data-watch]'); if (!b) return; verWatch = b.dataset.watch === '1'; segSet('#vWatch', 'watch', b.dataset.watch); });
 // No run, and no test building, without a valid sign-in to the chosen environment: say so, with a sign-in button.
+let afterLoginRun = null, taskRunOn = false;
 async function loginFirst(e) {
   const r = await api('/api/login-check?env=' + e).catch(() => null);
   if (!r?.problem) return true;
+  afterLoginRun = { id: item?.id, env: r.env || e };
   confirmBox('🔑 צריך להתחבר קודם', `<p style="margin:0 0 10px">${esc(r.problem)}</p>${loginBtnHtml(r.env)}`, 'סגירה');
   return false;
 }
@@ -2895,10 +2932,14 @@ async function runBugTest({ area, code, saved = false }) {
 // Runs the given tests of one task's file, waits for the run and shows the results (handoff test or bug test).
 async function runTaskTest(id, titles, dash, marker) {
   const out = $('#vAutoRes');
+  taskRunOn = true;
   await api('/api/run', { env: verEnv, device: runDevice(), headed: verWatch, scopes: [marker.replace(/.spec$/, '')], task: String(id), only: { site: titles, dash: [] } });
-  out.innerHTML = LOADING(`הבדיקה רצה ב-${ENV_LABEL[verEnv]}… זה לוקח כמה דקות`) + (bugPlan && marker.startsWith('bug-') ? planHtml(bugPlan) : '');
+  const runAt = Date.now() - 2000;
+  const waitHtml = LOADING(`הבדיקה רצה ב-${ENV_LABEL[verEnv]}… זה לוקח כמה דקות`);
+  out.innerHTML = waitHtml + (bugPlan && marker.startsWith('bug-') ? planHtml(bugPlan) : '');
   for (let i = 0; i < 360; i++) {
-    await new Promise(r => setTimeout(r, 5000));
+    await new Promise(r => setTimeout(r, 4000));
+    if (item?.id === id) { const L = await liveNow(runAt); if (L.length) out.innerHTML = waitHtml + liveHtml(L) + (bugPlan && marker.startsWith('bug-') ? planHtml(bugPlan) : ''); }
     const q = await api('/api/queue').catch(() => null);
     if (q && !q.current && !q.queue.length) break;
   }
@@ -2908,19 +2949,12 @@ async function runTaskTest(id, titles, dash, marker) {
   if (!mine.length) throw new Error('הריצה הסתיימה בלי תוצאות. אפשר לראות למה בלשונית "הרצת בדיקות"');
   handoffRun = { env: verEnv, tests: mine, passed: mine.filter(x => x.status === 'passed').length };
   renderHandoffRun();
-  if (item.handoff) return fillHandoffNote();
-  // A bug test: the note lists every check, so it can be sent as it is (after her approval).
-  const cur = $('#vNote').value.trim();
-  if (cur && cur !== autoNote) return;
-  const r = handoffRun;
-  autoNote = [`בדיקה אוטומטית לפי אימות התיקון (${ENV_LABEL[r.env]}): ${r.passed === r.tests.length ? 'עברה' : 'נכשלה'} (${r.passed}/${r.tests.length})`,
-    ...r.tests.flatMap(t => [`${heName(t).split(' › ').pop()}:`, ...t.checks.map(c => `${c.ok === false ? '✘' : c.ok ? '✔' : '👁'} ${c.label}${c.ok === false ? ` – צפוי ${c.expected}, בפועל ${String(c.actual).slice(0, 120)}` : ''}`)])].join('\n');
-  $('#vNote').value = autoNote;
+  autoFillFromRun();
 }
 async function runHandoffTest() {
   if (!(await loginFirst(verEnv))) return;
   const id = item.id, btn = $('#vRunBtn'), out = $('#vAutoRes');
-  btn.disabled = true; out.innerHTML = LOADING('שומר את הבדיקה מהמסירה ובודק שהיא נטענת…');
+  btn.disabled = true; taskRunOn = true; out.innerHTML = LOADING('שומר את הבדיקה מהמסירה ובודק שהיא נטענת…');
   try {
     const t = await api('/api/handoff/test', { id });
     if (!t.titles.length) throw new Error('לא נמצאו בדיקות בקובץ מהמסירה');
@@ -2938,37 +2972,84 @@ async function runHandoffTest() {
     if (!mine.length) throw new Error('הריצה הסתיימה בלי תוצאות. אפשר לראות למה בלשונית "הרצת בדיקות"');
     handoffRun = { env: verEnv, tests: mine, passed: mine.filter(x => x.status === 'passed').length };
     renderHandoffRun();
-    fillHandoffNote();
+    autoFillFromRun();
   } catch (e) { fail(e, out); }
   finally { btn.disabled = false; }
 }
+// What the test saw, screen by screen: small pictures with what happened; a click opens the full picture.
+function liveStrip(t) {
+  const L = t.live || [];
+  if (!L.length) return '';
+  return `<details class="live" open><summary>📸 מה הבדיקה ראתה, מסך אחרי מסך (${L.length})</summary><div class="liveStrip">${L.map((s, i) => `<a href="/api/artifact?p=${encodeURIComponent(s.p)}" target="_blank" title="${esc(s.name)}"><img loading="lazy" src="/api/artifact?p=${encodeURIComponent(s.p)}" alt=""><span><b>${i + 1}</b> ${esc(s.name)}</span></a>`).join('')}</div></details>`;
+}
+// Live pictures during a run: the newest screens of the test that is running now.
+const liveHtml = (L) => !L?.length ? '' : `<div class="live"><div class="liveHead"><span class="liveDot"></span> מה הבדיקה רואה עכשיו (${L.length} מסכים)</div><div class="liveStrip">${L.map((s, i) => `<a href="/api/artifact?p=${encodeURIComponent(s.p)}" target="_blank" title="${esc(s.name)}"><img src="/api/artifact?p=${encodeURIComponent(s.p)}" alt=""><span><b>${i + 1}</b> ${esc(s.name)}</span></a>`).join('')}</div></div>`;
+async function liveNow(since) { return api('/api/live?since=' + since).catch(() => []); }
+// A click on a link to DEV: opened in the system's browser window with the saved sign-in (a regular browser
+// shows the Vercel sign-in there). Links anywhere else open as usual.
+const devHosts = () => [cfg?.envs?.dev?.site, cfg?.envs?.dev?.dashboard, cfg?.envs?.dev?.backoffice].filter(Boolean).map(u => { try { return new URL(u).host.split('.').slice(-2).join('.'); } catch { return ''; } }).filter(Boolean);
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('a[href^="http"]');
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  let host = '';
+  try { host = new URL(a.href).host; } catch { return; }
+  if (!devHosts().some(d => host === d || host.endsWith('.' + d))) return;
+  e.preventDefault();
+  const r = await api('/api/open-page', { url: a.href }).catch(() => null);
+  if (r?.opened) toast('🪟 נפתח בחלון של המערכת, כבר מחובר ל-DEV');
+  else window.open(a.href, '_blank');
+}, true);
 function renderHandoffRun() {
   const r = handoffRun, all = r.passed === r.tests.length;
   const notChecked = r.tests.flatMap(t => t.checks).filter(c => c.ok === null);
-  $('#vAutoRes').innerHTML = `<div class="alert ${all ? 'ok' : 'bad'}"><b>${all ? '✅ עברה' : '❌ נכשלה'}</b> · ${ENV_LABEL[r.env]} · ${r.passed}/${r.tests.length}</div>
-    ${notChecked.length ? `<div class="alert warn" style="margin-top:6px"><b>👁 ${notChecked.length} נקודות לא נבדקו, וצריך לבדוק אותן בעין:</b><ul style="margin:4px 0 0">${[...new Set(notChecked.map(c => c.label))].map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
+  const allChecks = r.tests.flatMap(t => t.checks), okN = allChecks.filter(c => c.ok === true).length, badN = allChecks.filter(c => c.ok === false).length, eyeN = allChecks.filter(c => c.ok === null).length;
+  const partHead = !all ? '❌ נכשלה: נמצאה בעיה' : eyeN ? '⚠️ נבדקה רק בחלקה' : '✅ עברה: הכל נבדק ותקין';
+  $('#vAutoRes').innerHTML = `<div class="alert ${!all ? 'bad' : eyeN ? 'warn' : 'ok'}"><b>${partHead}</b> · ${ENV_LABEL[r.env]}
+    <div style="margin-top:4px;font-size:14px">${okN ? `✅ ${okN} נקודות נבדקו ותקינות` : ''}${badN ? ` · ❌ ${badN} נקודות לא תקינות` : ''}${eyeN ? ` · 👁 ${eyeN} נקודות הבדיקה לא הצליחה לבדוק` : ''}</div></div>
+    ${notChecked.length ? `<div class="alert warn" style="margin-top:6px"><b>👁 ${notChecked.length} נקודות לא נבדקו, וצריך לבדוק אותן בעין (אפשר בצילומים למטה):</b><ul style="margin:4px 0 0">${[...new Set(notChecked.map(c => c.label))].map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
     ${r.tests.map((t, i) => `<details style="margin-top:6px" ${t.status === 'passed' ? '' : 'open'}><summary style="cursor:pointer"><b>${t.status === 'passed' ? '✅' : t.status === 'skipped' ? '⏭' : '❌'} ${esc(heName(t).split(' › ').pop())}</b></summary>
       ${t.checks.length ? `<table class="checks" style="font-size:13px;margin-top:4px;word-break:break-word"><tr><th>מה נבדק</th><th>צפוי</th><th>בפועל</th><th></th></tr>
         ${t.checks.map(c => `<tr><td>${esc(c.label)}</td><td>${esc(c.expected)}</td><td>${esc(String(c.actual).slice(0, 200))}</td><td>${c.ok === false ? '❌' : c.ok ? '✅' : '👁 לא נבדק'}</td></tr>`).join('')}</table>` : ''}
       ${t.status !== 'passed' && t.errorHe ? `<p class="notes">${esc(t.errorHe)}</p>` : ''}
+      ${liveStrip(t)}
       ${t.status === 'failed' ? `<button type="button" class="btn mini danger" data-hbug="${i}" style="margin-top:4px">🐞 לפתוח באג מהבדיקה הזאת</button>` : ''}</details>`).join('')}`;
   $$('#vAutoRes [data-hbug]').forEach(b => b.onclick = () => { bugFromTest(handoffRun.tests[+b.dataset.hbug]); linkBugToTask(); });
 }
 // The result note: the automatic test and what was checked around the change (only while the note was not written by hand).
 let autoNote = '';
+function runNoteLines() {
+  const r = handoffRun;
+  if (!r) return [];
+  const bad = r.passed !== r.tests.length, eye = r.tests.flatMap(t => t.checks).some(c => c.ok === null);
+  return [`בדיקה אוטומטית ב-${ENV_LABEL[r.env]}: ${bad ? 'נמצאה בעיה' : eye ? 'עברה, אבל יש נקודות לבדוק בעין' : 'עברה, הכל תקין'} (${r.passed}/${r.tests.length})`,
+    ...r.tests.flatMap(t => [`${heName(t).split(' › ').pop()}:`,
+      ...t.checks.map(c => `${c.ok === false ? '✘' : c.ok ? '✔' : '👁'} ${c.label}${c.ok === false ? ` – צפוי ${c.expected}, בפועל ${String(c.actual).slice(0, 120)}` : c.ok === null ? ' (לבדוק בעין)' : ''}`),
+      ...(t.status === 'failed' && !t.checks.some(c => c.ok === false) && t.errorHe ? [`✘ ${String(t.errorHe).slice(0, 200)}`] : [])])];
+}
 function fillHandoffNote() {
   const h = item?.handoff;
-  if (!h) return;
+  if (!h && !handoffRun) return;
   const cur = $('#vNote').value.trim();
   if (cur && cur !== autoNote) return;
-  const r = handoffRun;
-  const done = $$('#vBox [data-risk]').filter(c => c.checked).map(c => h.risks[+c.dataset.risk].split(':')[0]);
-  const lines = [
-    r && `בדיקה אוטומטית מהמסירה (${ENV_LABEL[r.env]}): ${r.passed === r.tests.length ? 'עברה' : 'נכשלה'} (${r.passed}/${r.tests.length})`,
-    done.length && 'נבדק גם: ' + done.join(' · '),
-  ].filter(Boolean);
-  autoNote = lines.join('\n');
+  const done = h ? $$('#vBox [data-risk]').filter(c => c.checked).map(c => h.risks[+c.dataset.risk].split(':')[0]) : [];
+  autoNote = [...runNoteLines(), done.length && 'נבדק גם: ' + done.join(' · ')].filter(Boolean).join('\n');
   $('#vNote').value = autoNote;
+}
+// The end of the automatic test: the result, the note and the screenshots of the run fill in by themselves.
+function autoFillFromRun() {
+  const r = handoffRun;
+  if (!r) return;
+  const bad = r.passed !== r.tests.length, eye = r.tests.flatMap(t => t.checks).some(c => c.ok === null);
+  const cur = $('#vNote').value.trim();
+  const mine = cur && cur !== autoNote;
+  setResult(bad ? 'fail' : 'pass');
+  fillHandoffNote();
+  // Pictures: the last screens of every test (more of a failed one), and the failure pictures.
+  const shots = r.tests.flatMap(t => [...(t.live || []).slice(t.status === 'passed' ? -2 : -4).map(s => s.p), ...(t.status === 'passed' ? [] : t.shots || [])]);
+  verDrop.artifacts = [...new Set([...verDrop.artifacts, ...shots])].slice(0, 10);
+  verDrop.render();
+  $('#vNote').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  toast((bad ? '❌ סומן "לא תקין"' : '✅ סומן "תקין"') + ', וההערה והצילומים מולאו.' + (mine ? ' ההערה שכתבת נשארה.' : '') + (eye ? ' יש נקודות לבדוק בעין לפני השליחה.' : ' עברי ושלחי.'), 6000);
 }
 // "Not OK": a bug about this task, filled from the handoff, linked to the task and assigned to the developer.
 function bugFromTask() {
@@ -4159,7 +4240,7 @@ document.addEventListener('click', (e) => {
     if (box.hidden) return;
     // a handoff in her own words: a developer's comment that says what was done / where to check
     const plain = (h) => String(h || '').replace(/<[^>]+>/g, ' ');
-    const devNotes = (it.comments || []).filter(c => c.by && c.by !== it.assignedTo && /מה בוצע|לבדיקה|בענף|תוקן|תיקון|קומיט|commit|pull request|\bPR\b|branch|fixed/i.test(plain(c.html)));
+    const devNotes = devNotesOf(it);
     if (devNotes.length) {
       box.className = 'nohand info';
       const who = [...new Set(devNotes.map(c => c.by))].join(', ');
